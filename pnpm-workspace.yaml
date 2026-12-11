@@ -2,3 +2,4 @@ packages:
   - apps/web
   - architecture/likec4
   - architecture/structurizr
+  - site

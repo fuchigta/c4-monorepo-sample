@@ -1,0 +1,14 @@
+{
+  "name": "site",
+  "private": true,
+  "type": "module",
+  "description": "C4 の図（LikeC4・Structurizr）と ADR・wiki を 1 つの静的サイトに書き出す",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node serve.mjs"
+  },
+  "dependencies": {
+    "marked": "16.4.2",
+    "mermaid": "12.4.1"
+  }
+}

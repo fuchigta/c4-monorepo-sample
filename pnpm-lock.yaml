@@ -232,6 +232,15 @@ importers:
         specifier: 8.4.2
         version: 8.4.2(jiti@2.7.0)
 
+  site:
+    dependencies:
+      marked:
+        specifier: 16.4.2
+        version: 16.4.2
+      mermaid:
+        specifier: 12.4.1
+        version: 12.4.1
+
 packages:
 
   '@antfu/install-pkg@2.1.0':

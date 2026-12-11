@@ -15,3 +15,5 @@ architecture/structurizr/build/
 architecture/structurizr/build-site/
 architecture/structurizr/tool/target/
 architecture/structurizr/node_modules/
+site/dist/
+site/.build/
