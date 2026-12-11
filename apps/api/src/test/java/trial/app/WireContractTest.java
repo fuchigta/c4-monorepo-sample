@@ -15,8 +15,9 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * 代表ケースを実際に投げ、応答が OpenAPI に宣言した schema に収まるかを確かめる。
- * WireSchemas はモデルと EnglishWire の手写しなので、そのずれをここで拾う（完全な JSON Schema 検証ではなく、
- * キーの過不足・判別子 type の値・入れ子のオブジェクトだけを見る簡易版）。
+ * モデルから来る形は {@link WireSchemaCoverageTest} が全フィールドで見るので、ここが受け持つのは実際の応答と、
+ * モデルにない境界の形（保存つきの StoredTravelRequest・AlreadyReviewed・NotFound、InvalidInput）
+ * （完全な JSON Schema 検証ではなく、キーの過不足・判別子 type の値・入れ子のオブジェクトだけを見る簡易版）。
  */
 @SpringBootTest(properties = "notifier.base-url=")
 class WireContractTest {

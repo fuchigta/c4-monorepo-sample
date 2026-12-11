@@ -17,8 +17,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * ワイヤの形をここに写してコントローラの注釈から参照する。
  *
  * <p>注意（サンプルとしての割り切り）: ここはモデル（travel.sou）と EnglishWire の手写しで、ずれても
- * コンパイルは落ちない。ずれは {@code WireContractTest}（実際の応答のキーが schema のプロパティに収まるか）で
- * 一部だけ検出する。本番で使うなら、Souther 側に schema 出力が来るまでの暫定と位置づけること。
+ * コンパイルは落ちない。Souther 0.5 には schema を出す仕組みがないので、ずれはテストで落とす:
+ * {@code WireSchemaCoverageTest} が Souther の生成型（record／sealed interface）をリフレクションで辿り、
+ * モデルから来る component の全フィールド（キー・必須・型・ケース・判別子）と newtype の制約
+ * （生成デコーダに境界の値を投げて minLength・minimum と比べる）を突き合わせる。
+ * 手で書いたまま残るのは説明・例と、モデルにない境界の形（ReviewBody・Issue・InvalidInput・保存つきの形）。
+ * 後者は {@code WireContractTest} が代表ケースの応答で見る。
  */
 public final class WireSchemas {
 
@@ -63,7 +67,7 @@ public final class WireSchemas {
 
     @Schema(name = "Draft", description = "下書き（提出の入力）。上限超えなら justification が必要。")
     public record Draft(
-            @Schema(requiredMode = REQUIRED, example = "e-001") String applicant,
+            @Schema(requiredMode = REQUIRED, minLength = 1, example = "e-001") String applicant,
             @Schema(requiredMode = REQUIRED, minLength = 1, example = "大阪") String destination,
             @Schema(requiredMode = REQUIRED, minLength = 1, example = "顧客訪問") String purpose,
             @Schema(requiredMode = REQUIRED) Period period,
@@ -84,11 +88,11 @@ public final class WireSchemas {
     @Schema(name = "Submitted", description = "提出済み。")
     public record Submitted(
             @Schema(requiredMode = REQUIRED, allowableValues = "Submitted") String type,
-            @Schema(requiredMode = REQUIRED) String applicant,
-            @Schema(requiredMode = REQUIRED) String destination,
-            @Schema(requiredMode = REQUIRED) String purpose,
+            @Schema(requiredMode = REQUIRED, minLength = 1) String applicant,
+            @Schema(requiredMode = REQUIRED, minLength = 1) String destination,
+            @Schema(requiredMode = REQUIRED, minLength = 1) String purpose,
             @Schema(requiredMode = REQUIRED) Period period,
-            @Schema(requiredMode = REQUIRED) long estimatedCost,
+            @Schema(requiredMode = REQUIRED, minimum = "0") long estimatedCost,
             @Schema(requiredMode = REQUIRED, example = DATE_TIME_EXAMPLE, description = "ローカル日時（オフセットなし、秒まで）") String submittedAt,
             @Schema(requiredMode = REQUIRED) Route route) {
     }
@@ -96,29 +100,29 @@ public final class WireSchemas {
     @Schema(name = "Approved", description = "承認済み（提出済み + 承認日時・承認者）。")
     public record Approved(
             @Schema(requiredMode = REQUIRED, allowableValues = "Approved") String type,
-            @Schema(requiredMode = REQUIRED) String applicant,
-            @Schema(requiredMode = REQUIRED) String destination,
-            @Schema(requiredMode = REQUIRED) String purpose,
+            @Schema(requiredMode = REQUIRED, minLength = 1) String applicant,
+            @Schema(requiredMode = REQUIRED, minLength = 1) String destination,
+            @Schema(requiredMode = REQUIRED, minLength = 1) String purpose,
             @Schema(requiredMode = REQUIRED) Period period,
-            @Schema(requiredMode = REQUIRED) long estimatedCost,
+            @Schema(requiredMode = REQUIRED, minimum = "0") long estimatedCost,
             @Schema(requiredMode = REQUIRED, example = DATE_TIME_EXAMPLE) String submittedAt,
             @Schema(requiredMode = REQUIRED) Route route,
             @Schema(requiredMode = REQUIRED, example = DATE_TIME_EXAMPLE) String approvedAt,
-            @Schema(requiredMode = REQUIRED) String approvedBy) {
+            @Schema(requiredMode = REQUIRED, minLength = 1) String approvedBy) {
     }
 
     @Schema(name = "Rejected", description = "却下済み（提出済み + 却下日時・却下者・コメント）。")
     public record Rejected(
             @Schema(requiredMode = REQUIRED, allowableValues = "Rejected") String type,
-            @Schema(requiredMode = REQUIRED) String applicant,
-            @Schema(requiredMode = REQUIRED) String destination,
-            @Schema(requiredMode = REQUIRED) String purpose,
+            @Schema(requiredMode = REQUIRED, minLength = 1) String applicant,
+            @Schema(requiredMode = REQUIRED, minLength = 1) String destination,
+            @Schema(requiredMode = REQUIRED, minLength = 1) String purpose,
             @Schema(requiredMode = REQUIRED) Period period,
-            @Schema(requiredMode = REQUIRED) long estimatedCost,
+            @Schema(requiredMode = REQUIRED, minimum = "0") long estimatedCost,
             @Schema(requiredMode = REQUIRED, example = DATE_TIME_EXAMPLE) String submittedAt,
             @Schema(requiredMode = REQUIRED) Route route,
             @Schema(requiredMode = REQUIRED, example = DATE_TIME_EXAMPLE) String rejectedAt,
-            @Schema(requiredMode = REQUIRED) String rejectedBy,
+            @Schema(requiredMode = REQUIRED, minLength = 1) String rejectedBy,
             @Schema(requiredMode = REQUIRED, minLength = 1) String comment) {
     }
 
@@ -138,13 +142,13 @@ public final class WireSchemas {
     @Schema(name = "Approve")
     public record Approve(
             @Schema(requiredMode = REQUIRED, allowableValues = "Approve") String type,
-            @Schema(requiredMode = REQUIRED, example = "m-001") String reviewer) {
+            @Schema(requiredMode = REQUIRED, minLength = 1, example = "m-001") String reviewer) {
     }
 
     @Schema(name = "Reject")
     public record Reject(
             @Schema(requiredMode = REQUIRED, allowableValues = "Reject") String type,
-            @Schema(requiredMode = REQUIRED, example = "m-001") String reviewer,
+            @Schema(requiredMode = REQUIRED, minLength = 1, example = "m-001") String reviewer,
             @Schema(requiredMode = REQUIRED, minLength = 1) String comment) {
     }
 
@@ -161,8 +165,8 @@ public final class WireSchemas {
     @Schema(name = "JustificationRequired", description = "上限超えで理由がない提出（422）。")
     public record JustificationRequired(
             @Schema(requiredMode = REQUIRED, allowableValues = "JustificationRequired") String type,
-            @Schema(requiredMode = REQUIRED, example = "100000") long limit,
-            @Schema(requiredMode = REQUIRED) long estimatedCost) {
+            @Schema(requiredMode = REQUIRED, minimum = "0", example = "100000") long limit,
+            @Schema(requiredMode = REQUIRED, minimum = "0") long estimatedCost) {
     }
 
     @Schema(name = "NotAuthorized", description = "本人審査または職位不足（403）。")

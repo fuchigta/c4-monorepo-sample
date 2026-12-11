@@ -343,7 +343,8 @@
         "properties" : {
           "reviewer" : {
             "type" : "string",
-            "example" : "m-001"
+            "example" : "m-001",
+            "minLength" : 1
           },
           "type" : {
             "type" : "string",
@@ -357,27 +358,32 @@
         "description" : "承認済み（提出済み + 承認日時・承認者）。",
         "properties" : {
           "applicant" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "approvedAt" : {
             "type" : "string",
             "example" : "2027-01-05T09:00:00"
           },
           "approvedBy" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "destination" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "estimatedCost" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "minimum" : 0
           },
           "period" : {
             "$ref" : "#/components/schemas/Period"
           },
           "purpose" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "route" : {
             "$ref" : "#/components/schemas/Route"
@@ -414,7 +420,8 @@
         "properties" : {
           "applicant" : {
             "type" : "string",
-            "example" : "e-001"
+            "example" : "e-001",
+            "minLength" : 1
           },
           "destination" : {
             "type" : "string",
@@ -502,12 +509,14 @@
         "properties" : {
           "estimatedCost" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "minimum" : 0
           },
           "limit" : {
             "type" : "integer",
             "format" : "int64",
-            "example" : 100000
+            "example" : 100000,
+            "minimum" : 0
           },
           "type" : {
             "type" : "string",
@@ -577,7 +586,8 @@
           },
           "reviewer" : {
             "type" : "string",
-            "example" : "m-001"
+            "example" : "m-001",
+            "minLength" : 1
           },
           "type" : {
             "type" : "string",
@@ -591,31 +601,36 @@
         "description" : "却下済み（提出済み + 却下日時・却下者・コメント）。",
         "properties" : {
           "applicant" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "comment" : {
             "type" : "string",
             "minLength" : 1
           },
           "destination" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "estimatedCost" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "minimum" : 0
           },
           "period" : {
             "$ref" : "#/components/schemas/Period"
           },
           "purpose" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "rejectedAt" : {
             "type" : "string",
             "example" : "2027-01-05T09:00:00"
           },
           "rejectedBy" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "route" : {
             "$ref" : "#/components/schemas/Route"
@@ -678,20 +693,24 @@
         "description" : "提出済み。",
         "properties" : {
           "applicant" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "destination" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "estimatedCost" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "minimum" : 0
           },
           "period" : {
             "$ref" : "#/components/schemas/Period"
           },
           "purpose" : {
-            "type" : "string"
+            "type" : "string",
+            "minLength" : 1
           },
           "route" : {
             "$ref" : "#/components/schemas/Route"

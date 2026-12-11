@@ -228,6 +228,24 @@ final class EnglishWire {
     }
 
     // ------------------------------------------------------------------------------------------
+    // 対応表の参照（WireSchemaCoverageTest がモデルの形を英語ワイヤに写すのに使う）
+    // ------------------------------------------------------------------------------------------
+
+    /** 日本語のキーの英語名。対応がなければ {@code null}（そのキーはワイヤに日本語のまま出る）。 */
+    static String wireKey(String domainKey) {
+        return KEYS.get(domainKey);
+    }
+
+    /**
+     * 列挙が現れる位置（日本語のキー、判別子なら {@code "type"}）での値の英語名。
+     * 対応がなければ {@code null}。
+     */
+    static String wireEnumValue(String domainKey, String domainValue) {
+        Map<String, String> values = ENUM_POSITIONS.get(domainKey);
+        return values == null ? null : values.get(domainValue);
+    }
+
+    // ------------------------------------------------------------------------------------------
 
     private static Map<String, String> ordered(String... pairs) {
         Map<String, String> map = new LinkedHashMap<>();
