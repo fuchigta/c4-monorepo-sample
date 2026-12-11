@@ -1,0 +1,4 @@
+# コピーして terraform.tfvars にする（.gitignore 済み）。認証情報（API 鍵）はここにも書かない。
+compartment_ocid = "ocid1.compartment.oc1..example"
+ssh_public_key   = "ssh-ed25519 AAAA... you@example"
+admin_cidr       = "203.0.113.10/32"

@@ -1,0 +1,12 @@
+#cloud-config
+# api（:18080）・notifier（:18081）・PostgreSQL（:5432）を loopback で動かし、443 だけをリバースプロキシで公開する想定。
+# サンプルの骨組み。成果物（travel-api.jar・notifier）の配置方法は決めていない。
+package_update: true
+packages:
+  - postgresql-server
+  - nginx
+runcmd:
+  - [postgresql-setup, --initdb]
+  - [systemctl, enable, --now, postgresql]
+  - [firewall-cmd, --permanent, --add-service=https]
+  - [firewall-cmd, --reload]
