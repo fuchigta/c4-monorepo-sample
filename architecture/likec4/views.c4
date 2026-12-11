@@ -7,11 +7,10 @@ views {
     exclude * where kind is docset
   }
 
-  view systemContext of travel {
+  view systemContext {
     title 'システムコンテキスト'
     description '出張申請システムと利用者'
-    include *
-    exclude * where kind is docset, * where kind is adr, * where kind is spec
+    include applicant, approver, travel
   }
 
   view containers of travel {
