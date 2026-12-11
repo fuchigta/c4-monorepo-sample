@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -28,12 +29,22 @@ class ApprovalRequestNotifier {
     private final RestClient client;
     private final boolean enabled;
 
+    @Autowired
     ApprovalRequestNotifier(@Value("${notifier.base-url:}") String baseUrl) {
+        this(baseUrl, RestClient.builder().requestFactory(timeouts()));
+    }
+
+    /** テスト用: MockRestServiceServer を結んだ builder をそのまま使う。 */
+    ApprovalRequestNotifier(String baseUrl, RestClient.Builder builder) {
         this.enabled = !baseUrl.isBlank();
+        this.client = builder.baseUrl(enabled ? baseUrl : "http://disabled.invalid").build();
+    }
+
+    private static SimpleClientHttpRequestFactory timeouts() {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(2));
         factory.setReadTimeout(Duration.ofSeconds(2));
-        this.client = RestClient.builder().baseUrl(enabled ? baseUrl : "http://disabled.invalid").requestFactory(factory).build();
+        return factory;
     }
 
     void approvalRequested(String id, 提出済み 申請) {
