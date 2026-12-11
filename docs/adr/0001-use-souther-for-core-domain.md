@@ -28,6 +28,7 @@ Java（Spring Boot）は注入する behavior の実装（時刻・社員台帳�
 
 - 規則はコンパイラが網羅性を検査する（結果のケースが増えると Java 側の `switch` がコンパイルエラーになる）。
 - Souther は新しい言語で、配布・ビルド（Maven プラグイン）と JVM の環境設定に手間がかかる（`apps/api/scripts/env.sh`）。
-- OpenAPI の schema はモデルから自動では出ないので、`WireSchemas` に手で写し、`WireContractTest` でずれを検査する
+- OpenAPI の schema はモデルから自動では出ないので、`WireSchemas` に手で写し、`WireSchemaCoverageTest`（生成型との全フィールド照合）と
+  `WireContractTest`（代表ケースの応答）でずれを検査する
   （[API 仕様](../wiki/api-spec.md)）。
 - 境界の英語化により、フロントエンド（[0003](0003-react-typescript-spa-frontend.md)）は日本語識別子を意識しない。

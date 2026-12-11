@@ -5,7 +5,7 @@ souther-trial（fuchigta/souther-trial、2026-12-10 の 5698843 時点）のモ�
 
 ```sh
 . scripts/env.sh                                    # JDK 25 / souther 0.5.0 / Maven 3.9.16 とこの環境のプロキシ設定
-mvn package                                         # Souther のコンパイル + テスト（OpenAPI の一致・ワイヤ契約・通知本文）
+mvn package                                         # Souther のコンパイル + テスト（OpenAPI の一致・生成型と schema の全フィールド照合・ワイヤ契約・通知本文）
 java -jar target/travel-api-0.1.0-SNAPSHOT.jar      # :18080。notifier は NOTIFIER_BASE_URL（既定 http://localhost:18081）
 bash scripts/curl-cases.sh                          # souther-trial と同じ stateless の代表ケース
 bash scripts/curl-stored.sh                         # 保存つきエンドポイントの代表ケース
