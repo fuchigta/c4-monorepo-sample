@@ -1,5 +1,6 @@
 # ビルド成果物
 apps/api/target/
+node_modules/
 apps/web/node_modules/
 apps/web/dist/
 architecture/likec4/node_modules/

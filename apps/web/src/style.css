@@ -1,0 +1,17 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+}
+main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+form.draft { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.75rem; align-items: end; }
+form.draft label { display: grid; gap: 0.25rem; }
+.hint { font-size: 0.85rem; opacity: 0.8; }
+/* 入力し終わってから（または送信しようとしてから）だけ誤りの見た目にする */
+input:user-invalid { border-color: #d93025; outline: 2px solid #d93025; }
+.error { color: #d93025; }
+table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; }
+th, td { border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding: 0.4rem; text-align: left; vertical-align: top; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.actions { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
