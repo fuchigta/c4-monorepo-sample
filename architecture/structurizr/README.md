@@ -32,6 +32,9 @@ pnpm run render                         # build/index.html（Mermaid）をバン
 - `url` は絶対 URL だけを受け付ける（`../../docs/...` は "is not a valid URL" でパースエラーになる）。
   リポジトリ内のファイルは `!const REPO_URL` からの URL で書く。リポジトリを置く場所が決まったらこの定数を差し替える。
 - 要素の `url` は 1 本だけ。ADR・コード・OpenAPI などの 2 本目以降は `properties` に置いている（UI ではリンクにならない）。
+- structurizr-export 6.2.4 の Mermaid 書き出しは `click 1 https://... "..."` と URL を引用符なしで出す。Mermaid 12 はこの形を
+  コールバック関数名として読むので、`pnpm run render` の図では要素をクリックしてもリンクにならない
+  （静的サイト `pnpm site:build` では `click 1 href "<URL>" "..."` に直している）。
 - `!identifiers hierarchical` なので、デプロイメント要素同士の関係はフルパス（`production.oci.vcn....`）で書く。
 - ドキュメントには「`!docs`／`!adrs` のパスは DSL ファイルと同じディレクトリかその下」と書かれているが、
   6.2.4 のパーサは `../../docs/adr` を受け付けた（パーサのソースにも制限はない）。local／server での扱いは未確認。

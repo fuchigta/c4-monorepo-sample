@@ -24,6 +24,7 @@
 | API | `apps/api/README.md` | `. apps/api/scripts/env.sh && (cd apps/api && mvn package)` |
 | Web | `apps/web/README.md` | `pnpm web:gen-api && pnpm web:build` |
 | 通知 | `services/notifier/README.md` | `go build ./... && go vet ./... && go test ./...` |
+| 静的サイト | `README.md`（静的サイトの節） | `. apps/api/scripts/env.sh && pnpm site:build`（出力 `site/dist`、サイト内リンク検査つき） |
 | インフラ | `infra/oci/README.md` | `tofu init -backend=false && tofu validate`（**apply しない**） |
 
 ## 変更するときの決まり

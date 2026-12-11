@@ -6,7 +6,7 @@ sources:
   - architecture/likec4/
   - architecture/renders/
 related: [index.md, ../adr/0002-collect-everything-in-monorepo.md]
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # C4 ツールの比較（Structurizr DSL と LikeC4）
@@ -67,6 +67,24 @@ updated: 2026-12-11
   自由で、変更範囲を絞りやすい。エージェントの「書く → 検証 → 直す」が npm だけで閉じる。
 - **Structurizr**: DSL は 1 ファイルで全体が読めるのが利点（`!include` で分割もできる）。検証には JVM と
   パーサ（今回は自作の小ツール）が要る。`workspace.json` を書き出せばモデルを機械可読にできる。
+
+### 静的サイトへの書き出し（Pages 向け）
+
+両方の図と ADR・wiki を 1 つの静的サイトにした（`pnpm site:build`、[README](../../README.md#静的サイト図とドキュメント)）。
+
+- **LikeC4**: `likec4 build` 1 コマンドで操作できる図のサイトが出る。サブパスに置くには `--base ./ --use-hash-history` が要る
+  （既定は `/` 固定）。要素の `link` は UI がページ基準の相対 URL として開くので、サイトをリポジトリと同じ配置にすれば
+  `../../docs/...` がそのまま効き、書き換えは拡張子（`.md` → `.html`）だけで済んだ。注意点は 2 つ:
+  バンドルに link の解決済みパス（`file:///<ビルドした場所>/...`）が入る（UI は使わないが、公開前に伏せる必要がある）、
+  関係の ID やチャンクのハッシュがビルドした場所で変わる（同じ内容でもバイト単位では一致しない）。
+- **Structurizr**: 公式 UI を使わない今回の構成では、図・取り込み文書のページを自分で組み立てる必要がある。図は Mermaid 書き出しを
+  ブラウザで描けば済むが、(1) 要素の `url` は `REPO_URL` の絶対 URL なのでサイト内へ向けるには置換が要る、
+  (2) Mermaid 書き出しの `click` が今の Mermaid ではリンクにならない（引用符の形を直した）、
+  (3) `properties` の 2 本目以降のリンクは図に出ない（一覧の表を別に作った）。`!adrs`／`!docs` の取り込み結果は
+  `workspace.json` から読めるので「Structurizr が何を取り込んだか」をそのまま見せられる。ただし importer は ADR 同士のリンクを
+  UI 用の `#3` に書き換えて持ち、Date は JVM のタイムゾーンで読んで UTC で持つ。
+- 見立て: **Pages 向けに素直なのは LikeC4**（相対リンクが設計どおりに効き、静的化の仕組みが同梱）。Structurizr は
+  取り込んだ文書を「読み物」として配れる点が強みだが、その表示は自前で作ることになり、リンクは置換頼み。
 
 ## 結論（この用途への見立て）
 

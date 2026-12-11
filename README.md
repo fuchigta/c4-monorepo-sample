@@ -26,6 +26,9 @@ infra/
   oci/           OpenTofu（OCI の VCN・セキュリティリスト・VM）。apply しない
 scripts/
   check-links.mjs  LikeC4 のリンクと Markdown の相対リンク・見出しアンカーの検査
+site/
+  build.mjs      図（LikeC4・Structurizr）と ADR・wiki・リンク先のコードを 1 つの静的サイトにする（出力は site/dist、git 管理外）
+  serve.mjs      site/dist をサブパスで配信して確かめる静的サーバ
 ```
 
 C4 の要素とディレクトリの対応:
@@ -62,6 +65,35 @@ pnpm web:gen-api && pnpm web:dev               # http://localhost:5173（api へ
 # インフラ（apply はしない）
 (cd infra/oci && tofu init -backend=false && tofu validate)
 ```
+
+## 静的サイト（図とドキュメント）
+
+C4 の図（LikeC4・Structurizr）と ADR・wiki を 1 つの静的サイトとして `site/dist/` に書き出す。
+すべて相対パスなので、Cloudflare Pages などにそのまま置ける（ドメイン直下でもサブパスでも動く）。デプロイはしない。
+
+```sh
+pnpm install
+. apps/api/scripts/env.sh        # Structurizr の検証ツール（JDK・Maven）を使うため
+pnpm site:build                  # site/dist に書き出し、最後にサイト内リンクを検査する（失敗すれば終了コード 1）
+pnpm site:serve                  # http://localhost:4175/c4-sample/ で確認（引数でポートとサブパスを変えられる: pnpm site:serve 8080 docs）
+```
+
+| サイト内のパス | 中身 | 作り方 |
+|---|---|---|
+| `index.html` | トップ（狙いと各セクションへの入口） | `site/build.mjs` |
+| `architecture/likec4/` | LikeC4 の静的サイト（操作できる図） | `likec4 build --base ./ --use-hash-history`。モデルの写しの `link` を `.html` に書き換えてからビルドする |
+| `architecture/structurizr/index.html` | Structurizr の 4 ビュー（Mermaid）と要素のリンク一覧 | `pnpm c4:structurizr:check` の書き出し（`build/*.mmd`・`workspace.json`） |
+| `architecture/structurizr/decisions*`・`documentation*` | `!adrs` の ADR 4 件・`!docs` の 9 節（Structurizr が取り込んだ内容） | `workspace.json` の documentation |
+| `architecture/renders/` | 両ツールの PNG スナップショットの比較 | `architecture/renders/` の写し |
+| `docs/adr/`・`docs/wiki/` | ADR と wiki の HTML（見出しアンカーつき） | Markdown を marked で変換 |
+| `apps/…`・`services/…`・`infra/…` の `*.html` | 図やドキュメントからリンクされたコードの写し | リンク先から自動で集める |
+
+- 配置はリポジトリと同じ（`docs/wiki/x.md` → `docs/wiki/x.html`）。モデルや Markdown の相対リンクは拡張子を `.html` にするだけで
+  サイト内でも同じ場所を指す。
+- 既存の `architecture/likec4/dist`（`pnpm c4:likec4:build`）は `base` が `/` 固定でサブパスに置けず、リンクも `.md` を指すため、
+  サイトには取り込まず、上のとおりビルドし直している（モデル本体は変えない）。
+- Structurizr の Mermaid 書き出しは `click` の URL を引用符なしで出し、Mermaid がリンクとして扱わない。サイトでは
+  `click <id> href "<URL>"` に直し、`REPO_URL` の絶対 URL をサイト内のページへの相対リンクに置き換えている。
 
 ## 比較の観点（Structurizr DSL と LikeC4）
 
