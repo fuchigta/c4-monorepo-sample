@@ -1,0 +1,12 @@
+# ビルド成果物
+apps/api/target/
+apps/web/node_modules/
+apps/web/dist/
+architecture/likec4/node_modules/
+architecture/likec4/dist/
+services/notifier/notifier
+infra/oci/.terraform/
+infra/oci/*.tfstate*
+infra/oci/terraform.tfvars
+# 取得したツール（README の手順で再現できる）
+.tools/

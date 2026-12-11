@@ -1,0 +1,742 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "description" : "ワイヤ形式は英語キー（souther-trial の EnglishWire）。モデルは apps/api/src/main/souther/travel.sou。 仕様: docs/wiki/api-spec.md",
+    "title" : "出張申請 API",
+    "version" : "0.1.0"
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "tags" : [ {
+    "description" : "保存つきの出張申請（Web フロントエンド用）",
+    "name" : "travel-requests"
+  }, {
+    "description" : "souther-trial と同じ、保存しない評価用エンドポイント",
+    "name" : "stateless"
+  } ],
+  "paths" : {
+    "/travel-requests" : {
+      "get" : {
+        "operationId" : "listTravelRequests",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StoredTravelRequest"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "保存された申請の一覧（提出順）",
+        "tags" : [ "travel-requests" ]
+      },
+      "post" : {
+        "operationId" : "createTravelRequest",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Draft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoredTravelRequest"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvalidInput"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JustificationRequired"
+                }
+              }
+            },
+            "description" : "Unprocessable Content"
+          }
+        },
+        "summary" : "下書きを提出して保存する。成功すると承認者へ通知する",
+        "tags" : [ "travel-requests" ]
+      }
+    },
+    "/travel-requests/review" : {
+      "post" : {
+        "operationId" : "reviewSubmitted",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/Approved"
+                  }, {
+                    "$ref" : "#/components/schemas/Rejected"
+                  } ]
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvalidInput"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotAuthorized"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnknownEmployee"
+                }
+              }
+            },
+            "description" : "Unprocessable Content"
+          }
+        },
+        "summary" : "提出済みの申請を審査する（保存しない）",
+        "tags" : [ "stateless" ]
+      }
+    },
+    "/travel-requests/submit" : {
+      "post" : {
+        "operationId" : "submitDraft",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Draft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Submitted"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvalidInput"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JustificationRequired"
+                }
+              }
+            },
+            "description" : "Unprocessable Content"
+          }
+        },
+        "summary" : "下書きを提出する（保存しない）",
+        "tags" : [ "stateless" ]
+      }
+    },
+    "/travel-requests/{id}" : {
+      "get" : {
+        "operationId" : "getTravelRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoredTravelRequest"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotFound"
+                }
+              }
+            },
+            "description" : "Not Found"
+          }
+        },
+        "summary" : "申請を 1 件取得する",
+        "tags" : [ "travel-requests" ]
+      }
+    },
+    "/travel-requests/{id}/review" : {
+      "post" : {
+        "operationId" : "reviewTravelRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Decision"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoredTravelRequest"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvalidInput"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotAuthorized"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotFound"
+                }
+              }
+            },
+            "description" : "Not Found"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AlreadyReviewed"
+                }
+              }
+            },
+            "description" : "Conflict"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnknownEmployee"
+                }
+              }
+            },
+            "description" : "Unprocessable Content"
+          }
+        },
+        "summary" : "保存された提出済みの申請を審査する",
+        "tags" : [ "travel-requests" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AlreadyReviewed" : {
+        "type" : "object",
+        "description" : "審査済みの申請をもう一度審査しようとした（409）。",
+        "properties" : {
+          "current" : {
+            "$ref" : "#/components/schemas/StoredTravelRequest"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "AlreadyReviewed" ]
+          }
+        },
+        "required" : [ "current", "type" ]
+      },
+      "Approve" : {
+        "type" : "object",
+        "properties" : {
+          "reviewer" : {
+            "type" : "string",
+            "example" : "m-001"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Approve" ]
+          }
+        },
+        "required" : [ "reviewer", "type" ]
+      },
+      "Approved" : {
+        "type" : "object",
+        "description" : "承認済み（提出済み + 承認日時・承認者）。",
+        "properties" : {
+          "applicant" : {
+            "type" : "string"
+          },
+          "approvedAt" : {
+            "type" : "string",
+            "example" : "2027-01-05T09:00:00"
+          },
+          "approvedBy" : {
+            "type" : "string"
+          },
+          "destination" : {
+            "type" : "string"
+          },
+          "estimatedCost" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/Period"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "route" : {
+            "$ref" : "#/components/schemas/Route"
+          },
+          "submittedAt" : {
+            "type" : "string",
+            "example" : "2027-01-05T09:00:00"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Approved" ]
+          }
+        },
+        "required" : [ "applicant", "approvedAt", "approvedBy", "destination", "estimatedCost", "period", "purpose", "route", "submittedAt", "type" ]
+      },
+      "Decision" : {
+        "description" : "審査の判断。モデルの型ではなく、承認する／却下するへ振り分けるための境界の形。",
+        "discriminator" : {
+          "mapping" : {
+            "Approve" : "#/components/schemas/Approve",
+            "Reject" : "#/components/schemas/Reject"
+          },
+          "propertyName" : "type"
+        },
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/Approve"
+        }, {
+          "$ref" : "#/components/schemas/Reject"
+        } ]
+      },
+      "Draft" : {
+        "type" : "object",
+        "description" : "下書き（提出の入力）。上限超えなら justification が必要。",
+        "properties" : {
+          "applicant" : {
+            "type" : "string",
+            "example" : "e-001"
+          },
+          "destination" : {
+            "type" : "string",
+            "example" : "大阪",
+            "minLength" : 1
+          },
+          "estimatedCost" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : 50000,
+            "minimum" : 0
+          },
+          "justification" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/Period"
+          },
+          "purpose" : {
+            "type" : "string",
+            "example" : "顧客訪問",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "applicant", "destination", "estimatedCost", "period", "purpose" ]
+      },
+      "ExecutiveApproval" : {
+        "type" : "object",
+        "description" : "役員承認（上限超え）。申請者の理由を運ぶ。",
+        "properties" : {
+          "justification" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "ExecutiveApproval" ]
+          }
+        },
+        "required" : [ "justification", "type" ]
+      },
+      "InvalidInput" : {
+        "type" : "object",
+        "description" : "入力が型に合わない（400）。エラーはまとめて返る。",
+        "properties" : {
+          "issues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Issue"
+            }
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "InvalidInput" ]
+          }
+        },
+        "required" : [ "issues", "type" ]
+      },
+      "Issue" : {
+        "type" : "object",
+        "description" : "入力検証のエラー 1 件。path は JSON Pointer（英語キー）。",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "example" : "out_of_range"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "meta" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "path" : {
+            "type" : "string",
+            "example" : "/estimatedCost"
+          }
+        },
+        "required" : [ "code", "message", "path" ]
+      },
+      "JustificationRequired" : {
+        "type" : "object",
+        "description" : "上限超えで理由がない提出（422）。",
+        "properties" : {
+          "estimatedCost" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "limit" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : 100000
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "JustificationRequired" ]
+          }
+        },
+        "required" : [ "estimatedCost", "limit", "type" ]
+      },
+      "ManagerApproval" : {
+        "type" : "object",
+        "description" : "部長承認（予定費用が上限 100,000 円以下）。",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "ManagerApproval" ]
+          }
+        },
+        "required" : [ "type" ]
+      },
+      "NotAuthorized" : {
+        "type" : "object",
+        "description" : "本人審査または職位不足（403）。",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "NotAuthorized" ]
+          }
+        },
+        "required" : [ "type" ]
+      },
+      "NotFound" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "NotFound" ]
+          }
+        },
+        "required" : [ "id", "type" ]
+      },
+      "Period" : {
+        "type" : "object",
+        "description" : "出張期間。endsOn は startsOn より前にならない（不変条件 逆転しない）。",
+        "properties" : {
+          "endsOn" : {
+            "type" : "string",
+            "format" : "date",
+            "example" : "2027-01-13"
+          },
+          "startsOn" : {
+            "type" : "string",
+            "format" : "date",
+            "example" : "2027-01-12"
+          }
+        },
+        "required" : [ "endsOn", "startsOn" ]
+      },
+      "Reject" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "reviewer" : {
+            "type" : "string",
+            "example" : "m-001"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Reject" ]
+          }
+        },
+        "required" : [ "comment", "reviewer", "type" ]
+      },
+      "Rejected" : {
+        "type" : "object",
+        "description" : "却下済み（提出済み + 却下日時・却下者・コメント）。",
+        "properties" : {
+          "applicant" : {
+            "type" : "string"
+          },
+          "comment" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "destination" : {
+            "type" : "string"
+          },
+          "estimatedCost" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/Period"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "rejectedAt" : {
+            "type" : "string",
+            "example" : "2027-01-05T09:00:00"
+          },
+          "rejectedBy" : {
+            "type" : "string"
+          },
+          "route" : {
+            "$ref" : "#/components/schemas/Route"
+          },
+          "submittedAt" : {
+            "type" : "string",
+            "example" : "2027-01-05T09:00:00"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Rejected" ]
+          }
+        },
+        "required" : [ "applicant", "comment", "destination", "estimatedCost", "period", "purpose", "rejectedAt", "rejectedBy", "route", "submittedAt", "type" ]
+      },
+      "ReviewBody" : {
+        "type" : "object",
+        "description" : "stateless な /review の本文。",
+        "properties" : {
+          "decision" : {
+            "$ref" : "#/components/schemas/Decision"
+          },
+          "request" : {
+            "$ref" : "#/components/schemas/Submitted"
+          }
+        },
+        "required" : [ "decision", "request" ]
+      },
+      "Route" : {
+        "description" : "承認ルート。提出時に金額と理由で決まる。",
+        "discriminator" : {
+          "mapping" : {
+            "ExecutiveApproval" : "#/components/schemas/ExecutiveApproval",
+            "ManagerApproval" : "#/components/schemas/ManagerApproval"
+          },
+          "propertyName" : "type"
+        },
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/ManagerApproval"
+        }, {
+          "$ref" : "#/components/schemas/ExecutiveApproval"
+        } ]
+      },
+      "StoredTravelRequest" : {
+        "type" : "object",
+        "description" : "保存された申請。request の形は souther-trial のワイヤ形式そのまま。",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "example" : "TR-0001"
+          },
+          "request" : {
+            "$ref" : "#/components/schemas/TravelRequest"
+          }
+        },
+        "required" : [ "id", "request" ]
+      },
+      "Submitted" : {
+        "type" : "object",
+        "description" : "提出済み。",
+        "properties" : {
+          "applicant" : {
+            "type" : "string"
+          },
+          "destination" : {
+            "type" : "string"
+          },
+          "estimatedCost" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/Period"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "route" : {
+            "$ref" : "#/components/schemas/Route"
+          },
+          "submittedAt" : {
+            "type" : "string",
+            "description" : "ローカル日時（オフセットなし、秒まで）",
+            "example" : "2027-01-05T09:00:00"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Submitted" ]
+          }
+        },
+        "required" : [ "applicant", "destination", "estimatedCost", "period", "purpose", "route", "submittedAt", "type" ]
+      },
+      "TravelRequest" : {
+        "description" : "提出後の出張申請（Submitted → Approved / Rejected）。",
+        "discriminator" : {
+          "mapping" : {
+            "Approved" : "#/components/schemas/Approved",
+            "Rejected" : "#/components/schemas/Rejected",
+            "Submitted" : "#/components/schemas/Submitted"
+          },
+          "propertyName" : "type"
+        },
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/Submitted"
+        }, {
+          "$ref" : "#/components/schemas/Approved"
+        }, {
+          "$ref" : "#/components/schemas/Rejected"
+        } ]
+      },
+      "UnknownEmployee" : {
+        "type" : "object",
+        "description" : "審査者が社員台帳にいない（422）。",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "UnknownEmployee" ]
+          }
+        },
+        "required" : [ "type" ]
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Spring Boot 4 は Jackson 3 (tools.jackson) を使い、Souther の jsonDecoder() も Jackson 3 の
+         JsonNode を受け取るので、そのまま噛み合う。 -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>io.github.fuchigta</groupId>
+    <artifactId>travel-api</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <!-- souther-trial（fuchigta/souther-trial）のモデルと Spring Boot ラップを流用したもの。 -->
+
+    <properties>
+        <java.version>25</java.version>
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <souther.version>0.5.0</souther.version>
+        <souther.plugin.version>0.2.0</souther.plugin.version>
+        <!-- souther-parent 0.5.0 の raoh.version。runtime は raoh 本体しか連れてこないので、
+             jsonDecoder() が使う raoh-json は自分で足す。 -->
+        <raoh.version>0.9.0</raoh.version>
+        <!-- springdoc 3.2.1 は Spring Boot 4.2.0 に対してビルドされている（親 pom の spring-boot.version）。 -->
+        <springdoc.version>3.2.1</springdoc.version>
+    </properties>
+
+    <dependencies>
+        <!-- Generated code calls the runtime, so the pom this project publishes says
+             so. The Souther plugin reads its version as the Souther to compile the
+             model with, rather than adding it. -->
+        <dependency>
+            <groupId>org.souther-lang</groupId>
+            <artifactId>souther-runtime</artifactId>
+            <version>${souther.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.unit8.raoh</groupId>
+            <artifactId>raoh-json</artifactId>
+            <version>${raoh.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <!-- OpenAPI（/v3/api-docs）と Swagger UI。ワイヤ形式の schema は trial.app.wire の注釈で書く。 -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Compiles src/main/souther into target/classes, so the jar and the
+                 test compilation read the generated classes without being told to. -->
+            <plugin>
+                <groupId>org.souther-lang</groupId>
+                <artifactId>souther-maven-plugin</artifactId>
+                <version>${souther.plugin.version}</version>
+                <executions>
+                    <execution>
+                        <goals><goal>compile</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
