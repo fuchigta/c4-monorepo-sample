@@ -1,0 +1,68 @@
+// 出張申請システムの論理モデル。Structurizr 版（../structurizr/workspace.dsl）と識別子を揃えている。
+// link は相対パスで書ける（このファイルからの相対）。1 要素に複数の link をラベルつきで付けられる。
+model {
+  applicant = person '申請者' {
+    description '出張を申請する社員（一般職・部長・役員のどれでもよい）。'
+    link ../../docs/wiki/business-rules.md '業務ルール'
+  }
+  approver = person '上長（承認者）' {
+    description '承認ルートに応じて申請を審査する部長・役員。'
+    link ../../docs/wiki/business-rules.md '業務ルール（審査権限 R7・R8）'
+  }
+
+  travel = system '出張申請システム' {
+    description '出張の申請・承認ワークフロー。規則は Souther モデルが持つ。'
+    link ../../docs/wiki/index.md 'wiki 索引'
+    link ../../docs/adr/0002-collect-everything-in-monorepo.md 'ADR 0002 モノレポに全要素を集める'
+
+    web = webapp 'Web フロントエンド' {
+      technology 'React + TypeScript (Vite SPA)'
+      description '申請の作成・一覧・承認の画面。API の型は OpenAPI から生成する。'
+      link ../../docs/wiki/screen-spec.md '画面仕様'
+      link ../../docs/adr/0003-react-typescript-spa-frontend.md 'ADR 0003'
+      link ../../apps/web/src/App.tsx 'コード'
+    }
+    api = container 'API' {
+      technology 'Spring Boot 4 + Souther 0.5'
+      description '''
+        申請の提出・審査と保存。コアドメインは Souther、境界で英語ワイヤに変換する。
+        提出が成立したら [[travel.notifier]] に承認依頼を送る。
+      '''
+      link ../../docs/wiki/api-spec.md 'API 仕様'
+      link ../../docs/adr/0001-use-souther-for-core-domain.md 'ADR 0001'
+      link ../../apps/api/src/main/souther/travel.sou 'Souther モデル'
+      link ../../apps/api/openapi.json 'OpenAPI'
+    }
+    notifier = container '通知サービス' {
+      technology 'Go (net/http)'
+      description '承認依頼を承認ルートに応じた承認者へ通知する。'
+      link ../../docs/wiki/notification-spec.md '通知仕様'
+      link ../../docs/adr/0004-notify-approvers-best-effort.md 'ADR 0004'
+      link ../../services/notifier/main.go 'コード'
+    }
+    db = database 'データベース' {
+      technology 'PostgreSQL'
+      description '提出後の申請を保存する。サンプル実装はメモリ上で代用。'
+      link ../../docs/wiki/api-spec.md#データの保存割り切り 'API 仕様（保存の割り切り）'
+    }
+  }
+
+  applicant -> travel.web '申請を作成し、状況を確認する' {
+    technology 'HTTPS'
+  }
+  approver -> travel.web '申請を承認・却下する' {
+    technology 'HTTPS'
+  }
+  travel.web -> travel.api '申請の作成・一覧・審査' {
+    technology 'JSON/HTTPS (OpenAPI)'
+  }
+  travel.api -> travel.db '申請を読み書きする' {
+    technology 'JDBC'
+  }
+  travel.api -> travel.notifier '承認依頼を送る（best-effort）' {
+    technology 'JSON/HTTP'
+  }
+  travel.notifier -> approver '承認依頼を通知する' {
+    technology 'メール/チャット（サンプルではログ）'
+  }
+}

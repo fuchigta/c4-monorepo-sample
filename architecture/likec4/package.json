@@ -1,0 +1,14 @@
+{
+  "name": "likec4-model",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "likec4 start",
+    "validate": "likec4 validate",
+    "build": "likec4 build -o dist",
+    "export:png": "likec4 export png -o dist/png"
+  },
+  "devDependencies": {
+    "likec4": "1.61.1"
+  }
+}

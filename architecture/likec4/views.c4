@@ -1,0 +1,44 @@
+// Structurizr 版のビュー（SystemContext / Containers / Deployment / SubmitAndNotify）に対応させている。
+// ドキュメント要素（kind docset / adr / spec）は C4 のビューから除き、decisions ビューでだけ見せる。
+views {
+  view index {
+    title '全体（ドキュメント要素を除く）'
+    include *
+    exclude * where kind is docset
+  }
+
+  view systemContext of travel {
+    title 'システムコンテキスト'
+    description '出張申請システムと利用者'
+    include *
+    exclude * where kind is docset, * where kind is adr, * where kind is spec
+  }
+
+  view containers of travel {
+    title 'コンテナ'
+    description '出張申請システムのコンテナ'
+    include *
+    exclude * where kind is docset, * where kind is adr, * where kind is spec
+  }
+
+  deployment view deployment {
+    title '本番配置（Cloudflare Pages + OCI VM 1 台）'
+    include production.**
+  }
+
+  dynamic view submitAndNotify {
+    title '申請の提出から承認依頼の通知まで'
+    applicant -> travel.web '申請を入力して提出する'
+    travel.web -> travel.api 'POST /travel-requests'
+    travel.api -> travel.db '提出済みとして保存する'
+    travel.api -> travel.notifier 'POST /approval-requests'
+    travel.notifier -> approver '承認依頼を通知する'
+  }
+
+  // ADR・仕様を要素として置いたときの見え方を確かめるビュー
+  view decisions of travel {
+    title '設計判断と仕様の対応（ドキュメントを要素として置く版）'
+    include travel.*, docs.*
+    include docs.* -> travel.*, docs.* -> travel
+  }
+}

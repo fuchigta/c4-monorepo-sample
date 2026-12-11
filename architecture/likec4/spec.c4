@@ -1,0 +1,82 @@
+// 要素の種類（LikeC4 では自分で定義する）。C4 の 4 種に加えて、ADR と仕様書を「要素」として置く種類も定義する。
+specification {
+  element person {
+    notation "人"
+    style {
+      shape person
+      color green
+    }
+  }
+  element system {
+    notation "ソフトウェアシステム"
+  }
+  element container {
+    notation "コンテナ"
+  }
+  element webapp {
+    notation "コンテナ（ブラウザで動く）"
+    style {
+      shape browser
+    }
+  }
+  element database {
+    notation "コンテナ（データストア）"
+    style {
+      shape storage
+    }
+  }
+
+  // ドキュメントを要素として置く試み（docs.c4）。C4 のビューからは除き、decisions ビューでだけ見せる。
+  element docset {
+    notation "ドキュメント群"
+    style {
+      color muted
+      border dashed
+    }
+  }
+  element adr {
+    notation "ADR（設計判断）"
+    style {
+      shape document
+      color amber
+    }
+  }
+  element spec {
+    notation "要件・仕様（wiki）"
+    style {
+      shape document
+      color slate
+    }
+  }
+
+  relationship decides {
+    notation "設計判断の対象"
+    color amber
+    line dotted
+  }
+  relationship specifies {
+    notation "仕様の対象"
+    color slate
+    line dotted
+  }
+
+  deploymentNode environment {
+    notation "環境"
+    style {
+      color gray
+    }
+  }
+  deploymentNode node {
+    notation "デプロイメントノード"
+    style {
+      // 既定（primary の青）だと入れ子のノードとコンテナが同じ色で見分けにくいので灰色にする
+      color gray
+    }
+  }
+  deploymentNode infra {
+    notation "インフラノード"
+    style {
+      color muted
+    }
+  }
+}

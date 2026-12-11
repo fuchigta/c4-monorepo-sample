@@ -1,0 +1,63 @@
+// 本番配置。OCI 側のノードは infra/oci のモジュールと 1 対 1（docs/wiki/deployment.md）。
+deployment {
+  environment production '本番' {
+    node device '利用者の端末' {
+      technology 'PC / スマートフォン'
+      node browser 'ブラウザ' {
+        technology 'Chrome / Edge / Safari'
+        webInstance = instanceOf travel.web
+      }
+    }
+
+    node cloudflare 'Cloudflare' {
+      link ../../docs/wiki/deployment.md '配置'
+      node pages 'Cloudflare Pages' {
+        technology '静的ホスティング'
+        description 'apps/web/dist を配信する（OpenTofu の対象外）。'
+      }
+    }
+
+    node oci 'Oracle Cloud Infrastructure' {
+      technology 'ap-tokyo-1'
+      link ../../infra/oci/main.tf 'OpenTofu ルート'
+      node vcn 'VCN' {
+        technology 'OCI VCN 10.0.0.0/16'
+        description '443 のみ公開、SSH は管理用 CIDR のみ。'
+        link ../../infra/oci/modules/network/main.tf 'modules/network'
+        metadata {
+          tofu_module 'infra/oci/modules/network'
+        }
+        infra securityList 'セキュリティリスト' {
+          description 'ingress: 443（全体）、22（admin_cidr）'
+          link ../../infra/oci/modules/network/main.tf
+        }
+        node subnet 'パブリックサブネット' {
+          technology '10.0.1.0/24'
+          node vm 'VM' {
+            technology 'VM.Standard.A1.Flex / Oracle Linux 9'
+            description 'api・notifier・PostgreSQL が同居する 1 台。'
+            link ../../infra/oci/modules/compute/main.tf 'modules/compute'
+            metadata {
+              tofu_module 'infra/oci/modules/compute'
+            }
+            node jvm 'JVM' {
+              technology 'Temurin 25'
+              apiInstance = instanceOf travel.api
+            }
+            notifierInstance = instanceOf travel.notifier
+            node postgres 'PostgreSQL サーバ' {
+              dbInstance = instanceOf travel.db
+            }
+          }
+        }
+      }
+    }
+
+    cloudflare.pages -> device.browser 'SPA を配信する' {
+      technology 'HTTPS'
+    }
+    oci.vcn.securityList -> oci.vcn.subnet.vm.jvm.apiInstance '443 を通す' {
+      technology 'HTTPS'
+    }
+  }
+}

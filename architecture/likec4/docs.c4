@@ -1,0 +1,50 @@
+// ADR と要件・仕様を「要素」としてモデルに置く試み。link だけで辿る形（model.c4）と比べるためのもの。
+// 関係（decides / specifies）で、どの判断・仕様がどのコンテナに効いているかを図で見せる。
+model {
+  docs = docset 'ドキュメント' {
+    description 'docs/adr と docs/wiki。llmwiki 形式の索引は docs/wiki/index.md。'
+    link ../../docs/wiki/index.md 'wiki 索引'
+
+    adr0001 = adr '0001 コアドメインに Souther を使う' {
+      link ../../docs/adr/0001-use-souther-for-core-domain.md
+    }
+    adr0002 = adr '0002 モノレポに全要素を集める' {
+      link ../../docs/adr/0002-collect-everything-in-monorepo.md
+    }
+    adr0003 = adr '0003 フロントエンドは React + TypeScript の SPA' {
+      link ../../docs/adr/0003-react-typescript-spa-frontend.md
+    }
+    adr0004 = adr '0004 通知は別サービス・best-effort' {
+      link ../../docs/adr/0004-notify-approvers-best-effort.md
+    }
+
+    businessRules = spec '業務ルール' {
+      link ../../docs/wiki/business-rules.md
+    }
+    screenSpec = spec '画面仕様' {
+      link ../../docs/wiki/screen-spec.md
+    }
+    apiSpec = spec 'API 仕様' {
+      link ../../docs/wiki/api-spec.md
+    }
+    notificationSpec = spec '通知仕様' {
+      link ../../docs/wiki/notification-spec.md
+    }
+    deploymentSpec = spec '配置' {
+      link ../../docs/wiki/deployment.md
+    }
+  }
+
+  docs.adr0001 -[decides]-> travel.api 'Souther でコアドメイン'
+  docs.adr0002 -[decides]-> travel 'モノレポ'
+  docs.adr0003 -[decides]-> travel.web 'SPA'
+  docs.adr0004 -[decides]-> travel.notifier '別サービス'
+  docs.adr0004 -[decides]-> travel.api 'best-effort で呼ぶ'
+
+  docs.businessRules -[specifies]-> travel.api '規則 R1〜R10'
+  docs.screenSpec -[specifies]-> travel.web
+  docs.apiSpec -[specifies]-> travel.api
+  docs.apiSpec -[specifies]-> travel.db '保存'
+  docs.notificationSpec -[specifies]-> travel.notifier
+  docs.deploymentSpec -[specifies]-> travel '本番配置'
+}

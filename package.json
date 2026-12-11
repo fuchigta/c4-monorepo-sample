@@ -4,11 +4,14 @@
   "description": "C4 モデル（Structurizr / LikeC4）とアプリ・IaC・ADR・wiki を 1 つに集めたモノレポのサンプル",
   "packageManager": "pnpm@12.23.0",
   "scripts": {
-    "web:dev": "pnpm --filter web dev",
-    "web:build": "pnpm --filter web build",
+    "check:links": "node scripts/check-links.mjs",
+    "c4:likec4:dev": "pnpm --filter likec4-model dev",
+    "c4:likec4:validate": "pnpm --filter likec4-model validate",
+    "c4:likec4:build": "pnpm --filter likec4-model build",
+    "c4:structurizr:check": "pnpm --filter structurizr-model check",
+    "c4:structurizr:render": "pnpm --filter structurizr-model render",
     "web:gen-api": "pnpm --filter web gen:api",
-    "c4:dev": "pnpm --filter likec4-model dev",
-    "c4:validate": "pnpm --filter likec4-model validate",
-    "c4:build": "pnpm --filter likec4-model build"
+    "web:dev": "pnpm --filter web dev",
+    "web:build": "pnpm --filter web build"
   }
 }

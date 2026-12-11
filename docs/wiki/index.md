@@ -17,6 +17,7 @@ updated: 2026-12-11
 | [API 仕様](api-spec.md) | 仕様 | REST エンドポイントと OpenAPI、保存の割り切り | API、データベース |
 | [通知仕様](notification-spec.md) | 仕様 | 承認依頼の通知（notifier） | 通知サービス |
 | [配置](deployment.md) | 仕様 | 本番配置（Cloudflare Pages + OCI VM）と OpenTofu の対応 | デプロイメント図 |
+| [C4 ツールの比較](c4-tool-comparison.md) | 評価 | Structurizr DSL と LikeC4 を同じモデルで比べた所見と見立て | （モデル全体） |
 
 ## 設計判断（ADR）
 
