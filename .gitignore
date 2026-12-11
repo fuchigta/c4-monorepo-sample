@@ -11,3 +11,7 @@ infra/oci/*.tfstate*
 infra/oci/terraform.tfvars
 # 取得したツール（README の手順で再現できる）
 .tools/
+architecture/structurizr/build/
+architecture/structurizr/build-site/
+architecture/structurizr/tool/target/
+architecture/structurizr/node_modules/
