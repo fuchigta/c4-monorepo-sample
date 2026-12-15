@@ -1,0 +1,106 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# pages.yml の deploy（group: pages）とは別グループ。同じ ref の古い実行だけを取り消す。
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  c4:
+    name: C4 モデル検証・リンク検査
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: architecture/structurizr/tool/pom.xml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm c4:likec4:validate
+      - run: pnpm c4:structurizr:check
+      - run: pnpm check:links
+
+  web:
+    name: Web ビルド
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # schema.d.ts はコミット済み。openapi.json から作り直して差分が出ないこと（生成し忘れの検出）。
+      - run: pnpm web:gen-api
+      - run: git diff --exit-code -- apps/web/src/api/schema.d.ts
+      - run: pnpm web:build
+
+  notifier:
+    name: notifier テスト
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/notifier
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: services/notifier/go.mod
+          # 外部依存がなく go.sum もないので、モジュールキャッシュは使わない。
+          cache: false
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test ./...
+
+  api:
+    name: API ビルド・テスト
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v6
+      # souther のランタイム・Maven プラグイン・コンパイラは Maven Central から取れるので、souther CLI は要らない。
+      # scripts/env.sh はこの作業環境向け（ローカルの JDK・プロキシ・CA）なので CI では使わない。
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+          cache-dependency-path: apps/api/pom.xml
+      - run: mvn -B package
+        env:
+          LANG: C.UTF-8
+
+  infra:
+    name: OpenTofu validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/oci
+    steps:
+      - uses: actions/checkout@v6
+      - uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version: 1.13.11
+          tofu_wrapper: false
+      # apply はしない。バックエンドなしで初期化し、書式と構文・型だけを確かめる。
+      - run: tofu init -backend=false -input=false
+      - run: tofu fmt -recursive -check
+      - run: tofu validate
