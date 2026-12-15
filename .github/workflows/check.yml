@@ -67,3 +67,23 @@ jobs:
       - run: go build ./...
       - run: go vet ./...
       - run: go test ./...
+
+  api:
+    name: API ビルド・テスト
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v6
+      # souther のランタイム・Maven プラグイン・コンパイラは Maven Central から取れるので、souther CLI は要らない。
+      # scripts/env.sh はこの作業環境向け（ローカルの JDK・プロキシ・CA）なので CI では使わない。
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+          cache-dependency-path: apps/api/pom.xml
+      - run: mvn -B package
+        env:
+          LANG: C.UTF-8
