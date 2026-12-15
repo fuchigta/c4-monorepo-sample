@@ -87,3 +87,20 @@ jobs:
       - run: mvn -B package
         env:
           LANG: C.UTF-8
+
+  infra:
+    name: OpenTofu validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/oci
+    steps:
+      - uses: actions/checkout@v6
+      - uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version: 1.13.11
+          tofu_wrapper: false
+      # apply はしない。バックエンドなしで初期化し、書式と構文・型だけを確かめる。
+      - run: tofu init -backend=false -input=false
+      - run: tofu fmt -recursive -check
+      - run: tofu validate
