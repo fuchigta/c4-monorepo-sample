@@ -50,3 +50,20 @@ jobs:
       - run: pnpm web:gen-api
       - run: git diff --exit-code -- apps/web/src/api/schema.d.ts
       - run: pnpm web:build
+
+  notifier:
+    name: notifier テスト
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/notifier
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: services/notifier/go.mod
+          # 外部依存がなく go.sum もないので、モジュールキャッシュは使わない。
+          cache: false
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test ./...
