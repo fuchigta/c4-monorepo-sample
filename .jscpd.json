@@ -1,0 +1,12 @@
+{
+  "threshold": 1.5,
+  "ignore": [
+    "apps/api/src/test/**",
+    "**/*_test.go",
+    "apps/web/src/api/schema.d.ts",
+    "apps/api/openapi.json",
+    "pnpm-lock.yaml",
+    "infra/oci/.terraform.lock.hcl"
+  ],
+  "reporters": ["console"]
+}
