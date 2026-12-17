@@ -1,0 +1,49 @@
+# cccc (https://github.com/moznion/cccc) の複雑度検査設定。
+# CI の .github/workflows/complexity.yml とローカルの `cccc .` で同じ設定を使う。
+#
+# 対象言語:
+# - java: apps/api の本番コードと architecture/structurizr/tool の Check.java
+#   (Structurizr モデルの検証ツール。CI で動くため本番コードとして扱い、除外しない)
+# - es: apps/web の TS/TSX と、ビルド・検査スクリプトの .mjs (site/build.mjs・serve.mjs、
+#   scripts/check-links.mjs、architecture/structurizr/vite.config.mjs)。.mjs は es として
+#   測られる。site/build.mjs は Pages の静的サイト生成とサイト内リンク検査、check-links.mjs は
+#   CI のリンク検査で、手書きのロジックが最も多いので対象に残す (下記の最大値もここから出る)
+# - go: services/notifier
+# - シェル (apps/api/scripts/*.sh) は測れない。cccc v1.8.6 は shell に対応しておらず
+#   (`--lang shell` は unknown language)、どのみち中身は環境設定と curl の手順書が主
+# - Souther (.sou)・LikeC4 (.c4)・Structurizr DSL (.dsl)・HCL は cccc の対応形式でない
+languages = ["java", "es", "go"]
+
+# 除外:
+# - apps/api/src/test/**・**/*_test.go: テスト。ゲートで見たいのは本番コードで、テストは
+#   素直に書く方針のため (.jscpd.json と同じ除外)
+# - apps/web/src/api/schema.d.ts: openapi.json から生成してコミットする型 (AGENTS.md の手順)。
+#   型宣言のみで関数は 0 件だが、生成物なので明示的に外す
+# - Souther の生成 Java (apps/api/target/) や node_modules・site/dist 等は .gitignore 済みで、
+#   cccc は既定で .gitignore を尊重するため書かない (--no-ignore で測ると node_modules を含めて
+#   159 ファイルになる)
+# - wire/WireSchemas.java は手書きの OpenAPI スキーマ定義なので除外しない
+#   (record の並びは関数にならず、測られるのは 1 関数・認知的 0・循環的 1)
+exclude = [
+  "apps/api/src/test/**",
+  "**/*_test.go",
+  "apps/web/src/api/schema.d.ts",
+]
+
+# 閾値は「現状より悪化させない」ためのラチェット。超えたときだけ失敗する (同値は通る)。
+# 2026-12-17 の実測 (cccc v1.8.6、除外後 23 ファイル・177 関数):
+#   認知的複雑度 max 15 (site/build.mjs の visit、buildStructurizr 内のアロー関数)
+#     次点 12 (site/build.mjs の buildStructurizr)、その次 11 (同 splitFrontMatter・checkSite)
+#   循環的複雑度 max 12 (site/build.mjs の buildStructurizr と visit)
+#     次点 11 (site/build.mjs の check、checkSite 内)
+#   言語別の最大 (認知的/循環的): Java 9/9 (EnglishWire.java の issueToWire)、
+#     TS/TSX 4/7 (App.tsx の submit / api/client.ts の describeRefusal)、
+#     Go 3/4 (main.go の validate)、mjs 15/12 (上記)。Check.java は 7/6 (checkLinks)
+# 除外なし (テスト・生成型込み、30 ファイル・221 関数) では認知的 max 24
+#   (WireContractTest.java の check)・循環的 max 16 (WireSchemaCoverageTest.java の value) で、
+#   上位はテストが占める。除外によって最大値はテストから site/build.mjs に移る。
+# 決め方: 標準的な目安 (認知的 15・循環的 10) に収まる指標は目安のまま、超える指標は
+#   実測最大値 +2 に置く。認知的は max 15 で目安に収まるので 15、循環的は max 12 が目安の 10 を
+#   超えるので 14。リファクタで最大値が下がったら、この閾値も下げて締めていく。
+max-cognitive = 15
+max-cyclomatic = 14
