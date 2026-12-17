@@ -1,0 +1,21 @@
+name: complexity
+
+# 関数ごとの認知的複雑度・循環的複雑度が閾値を超えていないかを確かめる。
+# 対象言語・除外・閾値とその根拠はルートの cccc.toml にある。
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  complexity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: moznion/cccc-action@v1.1.2
+        with:
+          version: v1.8.6
+          path: .
