@@ -4,10 +4,9 @@
 //  2. ドリフト: operation ノード ↔ apps/api/openapi.json の operation（両向き・operationId）
 //  3. screen・test の metadata.symbol が metadata.source のファイルにあること
 // 検証されていない要件などのカバレッジは失敗にせず、件数を表示するだけ（表は静的サイトのページ）。
-import { join } from "node:path";
-import { checkTrace, loadTrace, repoRoot } from "./trace.mjs";
+import { checkTrace, loadTrace } from "./trace.mjs";
 
-const trace = loadTrace(join(repoRoot, "architecture/likec4/dist/trace-model.json"));
+const trace = await loadTrace();
 const { problems, openapi } = checkTrace(trace);
 const c = trace.coverage;
 console.log(`要件 ${trace.requirements.length}・機能 ${trace.functions.length}・画面 ${trace.screens.length}・` +

@@ -1,12 +1,17 @@
-// 要件トレース（trace.c4）のグラフを読み、表にできる形にまとめ、検査する。依存は likec4 の CLI だけ。
-//   - loadTrace(): `likec4 export json` で .c4 をパースした結果から、要件ごとの実現先・検証テストを組み立てる
+// 要件トレース（trace.c4）のグラフを読み、表にできる形にまとめ、検査する。
+//   - loadTrace(): LikeC4 の公式 API（LikeC4.fromWorkspace → computedModel）でモデルを読み、
+//     要件ごとの実現先・検証テストを組み立てる。CLI（likec4 export json）も一時ファイルも使わない
 //   - checkTrace(): 辺の型（LikeC4 は関係種別の始点・終点を制約できないのでここで強制）と、
 //     モデルと実物のずれ（operation ↔ apps/api/openapi.json、screen・test の symbol ↔ ソース）を見る
 // 使う側: scripts/check-trace.mjs（CI）と site/build.mjs（トレーサビリティマトリクスのページ）。
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, join, posix, resolve } from "node:path";
+//
+// API で取れなかったので自前で持つもの（理由は docs/wiki/requirements-trace.md）:
+//   - EDGE_RULES: 関係種別の始点・終点の種別。DSL にも API（specification.relationships）にも置き場がない
+//   - openapi.json の読み取りと symbol の照合: モデルの外の実物との突き合わせで、LikeC4 の守備範囲外
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LikeC4 } from "likec4";
 
 const likec4Dir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const repoRoot = resolve(likec4Dir, "../..");
@@ -21,29 +26,32 @@ export const EDGE_RULES = {
 };
 const TRACE_KINDS = ["requirement", "function", "screen", "operation", "batch", "test"];
 
-/** .c4 をパースしてトレースのグラフにする。outFile は export json の書き出し先（git 管理外の場所）。 */
-export function loadTrace(outFile) {
-  mkdirSync(dirname(outFile), { recursive: true });
-  execFileSync(join(likec4Dir, "node_modules/.bin/likec4"), ["export", "json", "-o", outFile], { cwd: likec4Dir, stdio: "ignore" });
-  return buildTrace(JSON.parse(readFileSync(outFile, "utf8")));
+/** .c4 を LikeC4 の API で読み、トレースのグラフにする。モデルが不正（validate のエラー）なら例外にする。 */
+export async function loadTrace(workspace = likec4Dir) {
+  const likec4 = await LikeC4.fromWorkspace(workspace, { logger: false, printErrors: false });
+  if (likec4.hasErrors()) {
+    const errors = likec4.getErrors().map((e) => `${e.sourceFsPath}:${e.range.start.line + 1}: ${e.message}`);
+    throw new Error(`LikeC4 のモデルにエラーが ${errors.length} 件:\n  ${errors.join("\n  ")}`);
+  }
+  return buildTrace(await likec4.computedModel());
 }
 
-/** 要素の link（.c4 からの相対）をリポジトリ内パスにする。外部 URL は除く。 */
-const repoLinks = (e) => (e.links ?? [])
+/** 要素の link のうちリポジトリ内のもの（外部 URL を除く）。url は .c4 からの相対のまま渡す。 */
+const repoLinks = (e) => e.links
   .filter((l) => !/^[a-z][a-z0-9+.-]*:/i.test(l.url))
-  .map((l) => ({ url: l.url, path: posix.join("architecture/likec4", l.url), title: l.title ?? null }));
+  .map((l) => ({ url: l.url, title: l.title ?? null }));
 
 function toNode(e) {
-  return { id: e.id, kind: e.kind, title: e.title, metadata: e.metadata ?? {}, links: repoLinks(e) };
+  return { id: e.id, kind: e.kind, title: e.title, metadata: e.getMetadata(), links: repoLinks(e) };
 }
 
-/** export json（likec4 の LikeC4Model の JSON）からトレースのグラフを組み立てる。 */
+/** LikeC4Model（API の computedModel）からトレースのグラフを組み立てる。 */
 export function buildTrace(model) {
   const nodes = new Map();
-  for (const e of Object.values(model.elements)) if (TRACE_KINDS.includes(e.kind)) nodes.set(e.id, toNode(e));
-  const kindOf = (id) => model.elements[id]?.kind ?? "?";
-  const edges = Object.values(model.relations)
-    .map((r) => ({ kind: r.kind ?? null, from: r.source.model, to: r.target.model, title: r.title ?? "" }))
+  for (const e of model.elements()) if (TRACE_KINDS.includes(e.kind)) nodes.set(e.id, toNode(e));
+  const kindOf = (id) => model.findElement(id)?.kind ?? "?";
+  const edges = [...model.relationships()]
+    .map((r) => ({ kind: r.kind ?? null, from: r.source.id, to: r.target.id, title: r.title ?? "" }))
     // トレース要素に触れる辺と、トレースの種別を使った辺（トレース要素どうしでなくても型を検査するため）
     .filter((r) => nodes.has(r.from) || nodes.has(r.to) || Object.hasOwn(EDGE_RULES, r.kind));
   const byKind = (k) => [...nodes.values()].filter((n) => n.kind === k);
@@ -78,7 +86,8 @@ export function buildTrace(model) {
     tests: byKind("test"),
     edges,
     kindOf,
-    views: Object.keys(model.views ?? {}),
+    project: model.projectId,
+    views: [...model.views()].map((v) => v.id),
     coverage: {
       unrealized: requirements.filter((r) => r.functions.length === 0),
       unverified: requirements.filter((r) => r.tests.length === 0),

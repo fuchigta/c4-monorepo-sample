@@ -255,8 +255,8 @@ function buildLikeC4() {
  * trace.c4 のグラフから、トレーサビリティマトリクスとカバレッジのページを作る（表は手で書かない）。
  * 辺の型・OpenAPI とのずれ・symbol の検査（architecture/likec4/scripts/trace.mjs）に落ちたらビルドを止める。
  */
-function buildTrace() {
-  const trace = loadTrace(join(work, "trace-model.json"));
+async function buildTrace() {
+  const trace = await loadTrace();
   const checks = checkTrace(trace);
   if (checks.problems.length) {
     console.error(`要件トレースの検査で ${checks.problems.length} 件:\n  ${checks.problems.join("\n  ")}`);
@@ -264,11 +264,10 @@ function buildTrace() {
   }
   const page = "architecture/trace/index.html";
   const model = "architecture/likec4/trace.c4";
-  const project = JSON.parse(readFileSync(join(root, "architecture/likec4/likec4.config.json"), "utf8")).name;
   // LikeC4 の SPA はハッシュ履歴のルート（#/project/<id>/view/<view>/）。ルートは id ではないので、ビューの実在はここで確かめる
   const viewHref = (id) => {
     if (!trace.views.includes(id)) throw new Error(`LikeC4 のビュー ${id} がモデルにない`);
-    return `${rel(page, "architecture/likec4/index.html")}#/project/${project}/view/${id}/`;
+    return `${rel(page, "architecture/likec4/index.html")}#/project/${trace.project}/view/${id}/`;
   };
   const ref = (node, label = node.title) => {
     const link = node.links[0];
@@ -560,7 +559,7 @@ rmSync(work, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 buildLikeC4();
-buildTrace();
+await buildTrace();
 const sz = buildStructurizr();
 buildDocs();
 buildCodePages();
