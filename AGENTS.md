@@ -36,6 +36,9 @@
   `pnpm c4:structurizr:check`・`pnpm check:links` を通す。
   例外: 要件トレース（`architecture/likec4/trace.c4`、`#trace` タグの種別）は LikeC4 だけの試行で、Structurizr には足さない
   （理由は `docs/wiki/requirements-trace.md`）。API の operation を足し引きしたら `trace.c4` の operation も直し、`pnpm c4:likec4:trace` を通す。
+  要件の影響範囲は LikeC4 MCP（`.mcp.json` の `likec4`）で引ける。要件 ID（REQ-07 等）は metadata の
+  `reqId` にあるため `search-element` では引けず、`query-by-metadata`（key=`reqId`）で要素を特定してから
+  `query-incomers-graph` 等で辿る。
 - wiki のページを足したら `docs/wiki/index.md` の表と `docs/wiki/log.md` を更新する（llmwiki の約束）。
 - ADR は adr-tools 形式を守る（ファイル名 `NNNN-slug.md`、1 行目 `# N. タイトル`、`Date: YYYY-MM-DD`、
   見出し `## Status`・`## Context` は英語のまま、ステータスは `Accepted` などの英語）。Structurizr の `!adrs` がこの形式で読む。
