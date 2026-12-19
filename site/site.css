@@ -27,3 +27,12 @@ details.meta { margin: 1rem 0; color: var(--muted); font-size: .9rem; }
 .card:hover { border-color: var(--accent); }
 .card h2 { color: var(--accent); font-size: 1.15rem; }
 .renders img { max-width: 44rem; width: 100%; background: #fff; }
+/* 要件トレース（architecture/trace/index.html） */
+table.trace td, table.trace th { font-size: .9rem; }
+table.trace small, .legend { color: var(--muted); }
+.ok { color: #1a7f37; font-weight: 600; }
+.ng { color: #cf222e; font-weight: 600; }
+.none { color: var(--muted); }
+table.grid td { text-align: center; min-width: 2.5rem; }
+table.grid td.hit { color: #1a7f37; }
+@media (prefers-color-scheme: dark) { .ok, table.grid td.hit { color: #3fb950; } .ng { color: #f85149; } }

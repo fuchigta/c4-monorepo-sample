@@ -12,7 +12,7 @@ C4 モデルは **Structurizr DSL と LikeC4 の両方**で同じシステムを
 ```
 architecture/
   structurizr/   Structurizr DSL（workspace.dsl）と検証ツール（tool/、公式ライブラリでパース・リンク検査・Mermaid 書き出し）
-  likec4/        LikeC4 モデル（.c4）。ADR・仕様を「要素」として置く試み（docs.c4）を含む
+  likec4/        LikeC4 モデル（.c4）。ADR・仕様を「要素」として置く試み（docs.c4）と要件トレースの試み（trace.c4）を含む
   renders/       両方のビューを PNG にしたスナップショット（見比べ用）
 docs/
   adr/           ADR 4 本（Nygard 形式・日本語・adr-tools のファイル形式）
@@ -53,6 +53,7 @@ pnpm install                                   # ルートで 1 回（web・like
 # C4 モデル
 pnpm c4:likec4:dev                             # LikeC4 のプレビュー（likec4 start）
 pnpm c4:likec4:validate && pnpm c4:likec4:build   # 検証と静的サイト（architecture/likec4/dist）
+pnpm c4:likec4:trace                           # 要件トレースの検査（辺の型・openapi.json とのずれ）
 pnpm c4:structurizr:check                      # Structurizr: パース・リンク検査・Mermaid/PlantUML 書き出し
 pnpm c4:structurizr:render                     # Structurizr の Mermaid 版を http://localhost:4174 で表示
 pnpm check:links                               # LikeC4 のリンクと Markdown のリンク切れ検査
@@ -84,6 +85,7 @@ pnpm site:serve                  # http://localhost:4175/c4-sample/ で確認（
 | `architecture/likec4/` | LikeC4 の静的サイト（操作できる図） | `likec4 build --base ./ --use-hash-history`。モデルの写しの `link` を `.html` に書き換えてからビルドする |
 | `architecture/structurizr/index.html` | Structurizr の 4 ビュー（Mermaid）と要素のリンク一覧 | `pnpm c4:structurizr:check` の書き出し（`build/*.mmd`・`workspace.json`） |
 | `architecture/structurizr/decisions*`・`documentation*` | `!adrs` の ADR 4 件・`!docs` の 9 節（Structurizr が取り込んだ内容） | `workspace.json` の documentation |
+| `architecture/trace/index.html` | 要件トレース（トレーサビリティマトリクス・要件 × テスト・カバレッジ） | `architecture/likec4/trace.c4` を `likec4 export json` でパースして生成（[試行の記録](docs/wiki/requirements-trace.md)）。検査に落ちたらビルドが失敗する |
 | `architecture/renders/` | 両ツールの PNG スナップショットの比較 | `architecture/renders/` の写し |
 | `docs/adr/`・`docs/wiki/` | ADR と wiki の HTML（見出しアンカーつき） | Markdown を marked で変換 |
 | `apps/…`・`services/…`・`infra/…` の `*.html` | 図やドキュメントからリンクされたコードの写し | リンク先から自動で集める |

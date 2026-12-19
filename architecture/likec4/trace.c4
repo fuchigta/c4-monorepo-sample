@@ -1,0 +1,313 @@
+// 軽量 MBSE の試み: 要件・機能・画面・API 操作・テストを型付きの辺で結ぶ（種別と辺の定義は spec.c4）。
+// 人が読む表（トレーサビリティマトリクス・カバレッジ）は site/ がこのファイルのグラフから生成する。手で表を書かない。
+//
+// 辺の約束（scripts/trace.mjs が検査する）:
+//   function    -[satisfy]->  requirement   機能が要件を満たす
+//   test        -[verify]->   requirement   テストが要件を検証する
+//   requirement -[refine]->   requirement   下位の要件が上位の要件を詳細化する
+//   screen | operation | batch -[allocate]-> function   画面・API・バッチに機能を割り当てる
+//
+// 要件の正本は Souther モデル（apps/api/src/main/souther/travel.sou）と wiki の業務ルール（R1〜R10）。
+// ここの要件はそこから拾ったもので、metadata.rule が業務ルールの番号を指す。
+// 画面・API 操作は既存のコンテナ（travel.web・travel.api）の子に置き、C4 の構造とつなぐ。
+// operation の metadata（method・path・operationId）は apps/api/openapi.json と突き合わせる（ドリフト検出）。
+// screen・test の metadata（source・symbol）は、そのファイルにその名前があることを突き合わせる。
+model {
+  reqs = traceset '要件' {
+    description '出張申請の承認ワークフローに対する要件。業務ルール R1〜R10 から拾ったもの。'
+    link ../../docs/wiki/business-rules.md '業務ルール'
+
+    route = requirement '予定費用で承認ルートを決める' {
+      description '予定費用が 100,000 円以下なら部長承認、超えるなら役員承認に回す。'
+      metadata {
+        reqId 'REQ-01'
+        rule 'R4, R5'
+      }
+      link ../../docs/wiki/business-rules.md#規則 '業務ルール R4・R5'
+    }
+    justification = requirement '上限を超える申請には理由を求める' {
+      description '役員承認に回る申請は理由が必須で、理由は役員承認のルートが運ぶ。理由がなければ提出できない（422）。'
+      metadata {
+        reqId 'REQ-02'
+        rule 'R5, R6'
+      }
+      link ../../docs/wiki/business-rules.md#規則 '業務ルール R5・R6'
+    }
+    noSelfReview = requirement '本人は自分の申請を審査できない' {
+      description '申請者本人による承認・却下を禁止する（403）。'
+      metadata {
+        reqId 'REQ-03'
+        rule 'R7'
+      }
+      link ../../docs/wiki/business-rules.md#規則 '業務ルール R7'
+    }
+    reviewAuthority = requirement '審査できる職位は承認ルートで決まる' {
+      description '部長承認は部長・役員が、役員承認は役員だけが審査できる（403）。審査者は社員台帳にいなければならない（422）。'
+      metadata {
+        reqId 'REQ-04'
+        rule 'R8, R9'
+      }
+      link ../../docs/wiki/business-rules.md#規則 '業務ルール R8・R9'
+    }
+    rejectComment = requirement '却下の理由を記録する' {
+      description '却下には空白だけでないコメントが必要で、却下済みの申請は却下日時・却下者とともにコメントを持つ。'
+      metadata {
+        reqId 'REQ-05'
+        rule 'R3'
+      }
+      link ../../docs/wiki/business-rules.md#規則 '業務ルール R3'
+    }
+    noDoubleReview = requirement '審査済みの申請は再審査できない' {
+      description '承認済み・却下済みの申請への審査は受け付けない（409）。モデルの外、api の保存層の規則。'
+      metadata {
+        reqId 'REQ-06'
+        rule 'R10'
+      }
+      link ../../docs/wiki/business-rules.md#規則 '業務ルール R10'
+    }
+    validPeriod = requirement '帰着日は出発日より前にならない' {
+      description '出張期間の逆転を入力エラー（400）にする。'
+      metadata {
+        reqId 'REQ-07'
+        rule 'R2'
+      }
+      link ../../docs/wiki/business-rules.md#規則 '業務ルール R2'
+    }
+    notifyApprover = requirement '提出された申請の承認依頼を承認者に届ける' {
+      description '承認ルートに応じた承認者へ通知する。通知の失敗で提出を失敗させない（best-effort）。'
+      metadata {
+        reqId 'REQ-08'
+        rule '通知仕様'
+      }
+      link ../../docs/wiki/notification-spec.md '通知仕様'
+    }
+  }
+
+  reqs.justification -[refine]-> reqs.route '上限超えの扱いを詳細化'
+  reqs.reviewAuthority -[refine]-> reqs.route 'ルートごとの審査者を詳細化'
+
+  funcs = traceset '機能' {
+    description '要件を満たす振る舞いのまとまり。Souther の behavior か api・notifier の処理に対応する。'
+
+    submit = function '申請を提出する' {
+      description '下書きを検証し、承認ルートを決めて提出済みにする（Souther の 提出する・ルートを決める）。'
+      link ../../apps/api/src/main/souther/travel.sou 'Souther モデル（提出する・ルートを決める）'
+    }
+    approve = function '申請を承認する' {
+      description '本人審査・職位・台帳を確かめて承認済みにする（Souther の 承認する）。'
+      link ../../apps/api/src/main/souther/travel.sou 'Souther モデル（承認する）'
+    }
+    reject = function '申請を却下する' {
+      description '承認と同じ確認のうえ、コメントつきで却下済みにする（Souther の 却下する）。'
+      link ../../apps/api/src/main/souther/travel.sou 'Souther モデル（却下する）'
+    }
+    recordReview = function '審査結果を保存する' {
+      description '保存された申請の審査結果を書き戻す。審査済みなら 409 で断る（api の保存層）。'
+      link ../../apps/api/src/main/java/trial/app/TravelRequestResourceController.java 'コード'
+    }
+    notify = function '承認依頼を通知する' {
+      description '提出が成立したら notifier に承認依頼を送り、notifier が宛先を決めて通知する。'
+      link ../../apps/api/src/main/java/trial/app/ApprovalRequestNotifier.java 'api 側のコード'
+      link ../../services/notifier/main.go 'notifier のコード'
+    }
+    browse = function '申請を一覧・参照する' {
+      description '保存された申請を提出順に返す・1 件返す。どの要件にも結び付けていない（カバレッジの逆向き確認の例）。'
+      link ../../apps/api/src/main/java/trial/app/TravelRequestResourceController.java 'コード'
+    }
+  }
+
+  funcs.submit -[satisfy]-> reqs.route
+  funcs.submit -[satisfy]-> reqs.justification
+  funcs.submit -[satisfy]-> reqs.validPeriod
+  funcs.approve -[satisfy]-> reqs.noSelfReview
+  funcs.approve -[satisfy]-> reqs.reviewAuthority
+  funcs.reject -[satisfy]-> reqs.noSelfReview
+  funcs.reject -[satisfy]-> reqs.reviewAuthority
+  funcs.reject -[satisfy]-> reqs.rejectComment
+  funcs.recordReview -[satisfy]-> reqs.noDoubleReview
+  funcs.notify -[satisfy]-> reqs.notifyApprover
+
+  // 画面（apps/web/src/App.tsx の部品）
+  extend travel.web {
+    draftForm = screen '新しい申請フォーム' {
+      metadata {
+        source 'apps/web/src/App.tsx'
+        symbol 'DraftForm'
+      }
+      link ../../apps/web/src/App.tsx 'コード'
+      link ../../docs/wiki/screen-spec.md#新しい申請 '画面仕様'
+    }
+    requestTable = screen '申請一覧' {
+      metadata {
+        source 'apps/web/src/App.tsx'
+        symbol 'RequestTable'
+      }
+      link ../../apps/web/src/App.tsx 'コード'
+      link ../../docs/wiki/screen-spec.md#申請一覧 '画面仕様'
+    }
+    reviewActions = screen '承認・却下ボタン' {
+      metadata {
+        source 'apps/web/src/App.tsx'
+        symbol 'ReviewActions'
+      }
+      link ../../apps/web/src/App.tsx 'コード'
+      link ../../docs/wiki/screen-spec.md#申請一覧 '画面仕様'
+    }
+  }
+
+  travel.web.draftForm -[allocate]-> funcs.submit
+  travel.web.requestTable -[allocate]-> funcs.browse
+  travel.web.reviewActions -[allocate]-> funcs.approve
+  travel.web.reviewActions -[allocate]-> funcs.reject
+
+  // API 操作（apps/api/openapi.json の operation と 1 対 1）
+  extend travel.api {
+    createTravelRequest = operation 'POST /travel-requests' {
+      metadata {
+        method 'POST'
+        path '/travel-requests'
+        operationId 'createTravelRequest'
+      }
+      link ../../apps/api/openapi.json 'OpenAPI'
+    }
+    listTravelRequests = operation 'GET /travel-requests' {
+      metadata {
+        method 'GET'
+        path '/travel-requests'
+        operationId 'listTravelRequests'
+      }
+      link ../../apps/api/openapi.json 'OpenAPI'
+    }
+    getTravelRequest = operation 'GET /travel-requests/{id}' {
+      metadata {
+        method 'GET'
+        path '/travel-requests/{id}'
+        operationId 'getTravelRequest'
+      }
+      link ../../apps/api/openapi.json 'OpenAPI'
+    }
+    reviewTravelRequest = operation 'POST /travel-requests/{id}/review' {
+      metadata {
+        method 'POST'
+        path '/travel-requests/{id}/review'
+        operationId 'reviewTravelRequest'
+      }
+      link ../../apps/api/openapi.json 'OpenAPI'
+    }
+    submitDraft = operation 'POST /travel-requests/submit' {
+      metadata {
+        method 'POST'
+        path '/travel-requests/submit'
+        operationId 'submitDraft'
+      }
+      link ../../apps/api/openapi.json 'OpenAPI'
+    }
+    reviewSubmitted = operation 'POST /travel-requests/review' {
+      metadata {
+        method 'POST'
+        path '/travel-requests/review'
+        operationId 'reviewSubmitted'
+      }
+      link ../../apps/api/openapi.json 'OpenAPI'
+    }
+  }
+
+  travel.api.createTravelRequest -[allocate]-> funcs.submit
+  travel.api.createTravelRequest -[allocate]-> funcs.notify
+  travel.api.listTravelRequests -[allocate]-> funcs.browse
+  travel.api.getTravelRequest -[allocate]-> funcs.browse
+  travel.api.reviewTravelRequest -[allocate]-> funcs.approve
+  travel.api.reviewTravelRequest -[allocate]-> funcs.reject
+  travel.api.reviewTravelRequest -[allocate]-> funcs.recordReview
+  travel.api.submitDraft -[allocate]-> funcs.submit
+  travel.api.reviewSubmitted -[allocate]-> funcs.approve
+  travel.api.reviewSubmitted -[allocate]-> funcs.reject
+
+  // バッチ: このサンプルにはない。batch 種別は spec.c4 にあるが要素は置かない。
+
+  tests = traceset 'テスト' {
+    description '要件を検証するテスト。Souther の example（mvn package で実行される）と api・notifier のテストメソッド。'
+
+    exRoute = test 'example ルートを決める' {
+      metadata {
+        source 'apps/api/src/main/souther/travel.examples.sou'
+        symbol 'example ルートを決める'
+      }
+      link ../../apps/api/src/main/souther/travel.examples.sou 'Souther の example'
+    }
+    exSubmit = test 'example 提出する' {
+      metadata {
+        source 'apps/api/src/main/souther/travel.examples.sou'
+        symbol 'example 提出する'
+      }
+      link ../../apps/api/src/main/souther/travel.examples.sou 'Souther の example'
+    }
+    exApprove = test 'example 承認する' {
+      metadata {
+        source 'apps/api/src/main/souther/travel.examples.sou'
+        symbol 'example 承認する'
+      }
+      link ../../apps/api/src/main/souther/travel.examples.sou 'Souther の example'
+    }
+    exReject = test 'example 却下する' {
+      metadata {
+        source 'apps/api/src/main/souther/travel.examples.sou'
+        symbol 'example 却下する'
+      }
+      link ../../apps/api/src/main/souther/travel.examples.sou 'Souther の example'
+    }
+    wireStored = test 'WireContractTest.storedWorkflowFollowsTheDeclaredSchemas' {
+      metadata {
+        source 'apps/api/src/test/java/trial/app/WireContractTest.java'
+        symbol 'storedWorkflowFollowsTheDeclaredSchemas'
+      }
+      link ../../apps/api/src/test/java/trial/app/WireContractTest.java 'コード'
+    }
+    wireStateless = test 'WireContractTest.statelessEndpointsKeepTheSoutherTrialWireFormat' {
+      metadata {
+        source 'apps/api/src/test/java/trial/app/WireContractTest.java'
+        symbol 'statelessEndpointsKeepTheSoutherTrialWireFormat'
+      }
+      link ../../apps/api/src/test/java/trial/app/WireContractTest.java 'コード'
+    }
+    notifierSends = test 'ApprovalRequestNotifierTest.sendsTheEnglishApprovalRequestTheNotifierAccepts' {
+      metadata {
+        source 'apps/api/src/test/java/trial/app/ApprovalRequestNotifierTest.java'
+        symbol 'sendsTheEnglishApprovalRequestTheNotifierAccepts'
+      }
+      link ../../apps/api/src/test/java/trial/app/ApprovalRequestNotifierTest.java 'コード'
+    }
+    notifierBestEffort = test 'ApprovalRequestNotifierTest.notifierFailureDoesNotFailTheSubmission' {
+      metadata {
+        source 'apps/api/src/test/java/trial/app/ApprovalRequestNotifierTest.java'
+        symbol 'notifierFailureDoesNotFailTheSubmission'
+      }
+      link ../../apps/api/src/test/java/trial/app/ApprovalRequestNotifierTest.java 'コード'
+    }
+    notifierRoutes = test 'TestNotifyRoutesToRecipientsByApprovalRoute（Go）' {
+      metadata {
+        source 'services/notifier/main_test.go'
+        symbol 'TestNotifyRoutesToRecipientsByApprovalRoute'
+      }
+      link ../../services/notifier/main_test.go 'コード'
+    }
+  }
+
+  tests.exRoute -[verify]-> reqs.route '10 万円の境界'
+  tests.exRoute -[verify]-> reqs.justification '理由がなければ理由が必要'
+  tests.exSubmit -[verify]-> reqs.route
+  tests.exSubmit -[verify]-> reqs.justification
+  tests.exApprove -[verify]-> reqs.noSelfReview '申請者本人は承認できない'
+  tests.exApprove -[verify]-> reqs.reviewAuthority
+  tests.exReject -[verify]-> reqs.noSelfReview '申請者本人は却下できない'
+  tests.exReject -[verify]-> reqs.reviewAuthority
+  tests.exReject -[verify]-> reqs.rejectComment '却下済みがコメントを持つ'
+  tests.wireStored -[verify]-> reqs.route 'ManagerApproval になる'
+  tests.wireStored -[verify]-> reqs.justification '100,001 円で理由なしは 422'
+  tests.wireStored -[verify]-> reqs.reviewAuthority '部長は 403・台帳にいなければ 422'
+  tests.wireStored -[verify]-> reqs.noDoubleReview '2 度目の審査は 409'
+  tests.wireStateless -[verify]-> reqs.justification '理由が役員承認のルートに載る'
+  tests.notifierSends -[verify]-> reqs.notifyApprover
+  tests.notifierBestEffort -[verify]-> reqs.notifyApprover 'best-effort'
+  tests.notifierRoutes -[verify]-> reqs.notifyApprover 'ルートごとの宛先'
+}

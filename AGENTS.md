@@ -34,6 +34,8 @@
   REST の英日対応は `EnglishWire.java` にだけ置く。
 - C4 要素を足し引きしたら **両方のモデル**（LikeC4 と Structurizr）を直し、`pnpm c4:likec4:validate`・
   `pnpm c4:structurizr:check`・`pnpm check:links` を通す。
+  例外: 要件トレース（`architecture/likec4/trace.c4`、`#trace` タグの種別）は LikeC4 だけの試行で、Structurizr には足さない
+  （理由は `docs/wiki/requirements-trace.md`）。API の operation を足し引きしたら `trace.c4` の operation も直し、`pnpm c4:likec4:trace` を通す。
 - wiki のページを足したら `docs/wiki/index.md` の表と `docs/wiki/log.md` を更新する（llmwiki の約束）。
 - ADR は adr-tools 形式を守る（ファイル名 `NNNN-slug.md`、1 行目 `# N. タイトル`、`Date: YYYY-MM-DD`、
   見出し `## Status`・`## Context` は英語のまま、ステータスは `Accepted` などの英語）。Structurizr の `!adrs` がこの形式で読む。
