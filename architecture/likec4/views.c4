@@ -45,21 +45,45 @@ views {
   }
 
   // ---- 要件トレース（trace.c4）。マトリクスとカバレッジの表は site/ が生成する（図は関係の形を見るためのもの）
+  // レイアウト: 要件を左端の 1 列、画面・API 操作を右端に置く層分け（試した結果は docs/wiki/requirements-trace.md）。
+  //  - 層の前後は辺の向きで決まる。トレースの辺はすべて要件に向かう（satisfy・verify・allocate→機能→要件）ので、
+  //    Graphviz では要件が最後の層になる。RightLeft にして、その最後の層を左端に見せている
+  //  - rank source / sink / min / max では前後を動かせなかった。LikeC4 は rank を 1 つでも書くと Graphviz に
+  //    newrank=true を付け、そのもとでは辺の向きが勝つ（実質 same と同じ効き）。なので rank は same だけを使う
+  //  - rank same は親が同じ要素にしか書けない（validate が "All targets must have the same parent" で拒む）。
+  //    要件と機能、機能とテストのように束をまたいで揃えることはできない
+  //  - `reqs.*` のようなワイルドカード 1 つの rank には validate が "Rank rule should have at least 2 targets" と
+  //    警告するが、展開後の要素に効く（refine で 2 列に割れる要件が 1 列になる）ので、要素を列挙せずにこう書く
   view traceability {
     title '要件トレース（全体）'
     description '要件 ← satisfy ← 機能 ← allocate ← 画面・API 操作、要件 ← verify ← テスト、要件間の refine'
+    routing ortho
     include reqs.*, funcs.*, tests.*, travel.web.*, travel.api.*
+    autoLayout RightLeft
+    rank same { reqs.* }
+    rank same { funcs.* }
+    rank same { travel.web.*, travel.api.* }
+    rank same { tests.* }
   }
 
   view traceRealization {
     title '要件トレース（実現: satisfy・allocate・refine）'
     description '要件をどの機能が満たし、その機能をどの画面・API 操作が受け持つか'
+    routing ortho
     include reqs.*, funcs.*, travel.web.*, travel.api.*
+    autoLayout RightLeft
+    rank same { reqs.* }
+    rank same { funcs.* }
+    rank same { travel.web.*, travel.api.* }
   }
 
   view traceVerification {
     title '要件トレース（検証: verify）'
     description '要件をどのテストが検証するか。verify の辺が来ていない要件は未検証'
+    routing ortho
     include reqs.*, tests.*
+    autoLayout RightLeft
+    rank same { reqs.* }
+    rank same { tests.* }
   }
 }
