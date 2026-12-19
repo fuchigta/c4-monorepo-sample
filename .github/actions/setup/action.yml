@@ -1,0 +1,21 @@
+name: setup
+description: >-
+  pnpm・Node.js・Java (Structurizr CLI 用) を用意して pnpm install する。
+  ローカル action は action.yml がワークスペースに要るので、actions/checkout は呼び出し側で先に行う。
+runs:
+  using: composite
+  steps:
+    # 版は package.json の packageManager から読む (version 入力は付けない)。
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        cache: pnpm
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 21
+        cache: maven
+        cache-dependency-path: architecture/structurizr/tool/pom.xml
+    - run: pnpm install --frozen-lockfile
+      shell: bash

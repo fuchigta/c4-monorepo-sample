@@ -11,8 +11,10 @@
 version: 2
 updates:
   # Actions のピン留め（actions/checkout@v6 など）は自分では気付けないので追随させる。
+  # "/" が見るのは .github/workflows とルートの action.yml だけで、.github/actions/<name>/action.yml の
+  # composite action は含まれない。composite 内の版だけ取り残されないよう、directories で両方を指す。
   - package-ecosystem: github-actions
-    directory: "/"
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
       day: monday

@@ -10,19 +10,21 @@ name: jscpd
 #   tsconfig.tsbuildinfo と cp.txt も対象に入らないので ignore に書いていない
 # - 検出の基準: 既定値 (min-tokens 50・min-lines 5・mode mild) で exact のみ。
 #   .gitignore は既定で除外される
-# - 実測 (2026-12-16、この jscpd.yml を含めて 77 ファイル): 6 クローン、
-#   重複率は行 1.21%・トークン 1.22%。残るクローンはすべて本番側で、内訳は
+# - 実測 (2026-12-19、composite action 化の後。この jscpd.yml を含めて 80 ファイル): 5 クローン、
+#   重複率は行 0.82%・トークン 0.97%。残るクローンはすべて Java の本番側で、内訳は
 #   - Java 2 件: TravelRequestController と TravelRequestResourceController の import 列
 #   - Java 3 件: wire/WireSchemas.java の Submitted / Approved / Rejected の record が
 #     共通フィールド (applicant〜route) を並べ直している部分。状態ごとに別スキーマとして
 #     OpenAPI に出すための形で、Java の record はフィールドを継承できない
-#   - YAML 1 件: check.yml の c4 ジョブと pages.yml の build ジョブのセットアップ手順
-#     (checkout〜setup-java の 16 行)
-# - threshold: 行の重複率と比べられ、超えたときだけ失敗する。実測 1.21% に余裕を足して 1.5 に置く
-#   (7 行のクローンがもう 1 件増えると約 +0.16pt)。上記の既存クローンを解消したら実測に
-#   合わせて下げるラチェットとして扱う。threshold を実測未満 (1.2) にすると失敗すること、
-#   既存ファイルの写しを一時的に入れると失敗すること (行 12.08%) を確認済み
-# - ignore (除外しない場合は 87 ファイル・17 クローン・行 2.92%・トークン 1.78%):
+#   YAML のクローンは 0 件。check.yml の c4 ジョブと pages.yml の build ジョブで同一だった
+#   セットアップ手順は .github/actions/setup に切り出して解消した (切り出し前の main は
+#   79 ファイル・6 クローン・行 1.19%)。各ジョブに残る checkout 1 行同士や、web ジョブの
+#   pnpm・Node のセットアップと action.yml の間にはクローンが出ていない
+# - threshold: 行の重複率と比べられ、超えたときだけ失敗する。実測 0.82% に約 0.3pt の余裕を
+#   足し、0.1 単位に丸めて 1.1 に置く (7 行のクローンがもう 1 件増えると約 +0.16pt なので
+#   1 件では落ちず、2 件で落ちる)。既存クローンを解消したら実測に合わせて下げるラチェットとして
+#   扱い、緩めない。threshold を実測未満 (0.8) にすると失敗し、1.1 では成功することを確認済み
+# - ignore (除外しない場合は 2026-12-19 時点で 90 ファイル・16 クローン・行 2.72%・トークン 1.62%):
 #   - apps/api/src/test/**・**/*_test.go: テストは性質上似た形が並び、ゲートで見たいのは
 #     本番コードの重複であるため外す (クローン 2 件: OpenApiDocumentTest と
 #     WireContractTest / WireSchemaCoverageTest の前置き)
