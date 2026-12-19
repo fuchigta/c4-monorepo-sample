@@ -7,11 +7,14 @@
 | `model.c4` | 論理モデル（人・システム・コンテナ・関係）と、ADR・wiki・コードへの `link` |
 | `docs.c4` | ADR と仕様書を要素として置き、`decides`／`specifies` の関係でコンテナに結ぶ試み |
 | `deployment.c4` | 本番配置（OCI 側は `infra/oci` のモジュールと 1 対 1） |
-| `views.c4` | Structurizr 版と対応するビュー + `decisions`（ドキュメント要素つき） |
+| `trace.c4` | 要件トレースの試み: 要件・機能・画面・API 操作・テストを `satisfy`／`verify`／`refine`／`allocate` で結ぶ（LikeC4 だけ。[試行の記録](../../docs/wiki/requirements-trace.md)） |
+| `views.c4` | Structurizr 版と対応するビュー + `decisions`（ドキュメント要素つき）+ `trace*`（要件トレース） |
+| `scripts/` | `trace.mjs`（トレースのグラフの読み込みと検査）・`check-trace.mjs`（CI 用） |
 
 ```sh
 pnpm install                 # リポジトリのルートで（pnpm workspace）
 pnpm run validate            # likec4 validate
+pnpm run check:trace         # 要件トレースの検査（辺の型・apps/api/openapi.json とのずれ・symbol）
 pnpm run dev                 # likec4 start（ブラウザでプレビュー。リンクから docs やコードを開ける）
 pnpm run build               # 静的サイトを dist/ に書き出す
 pnpm run export:png          # dist/png に PNG（Playwright の Chromium が要る）
