@@ -55,8 +55,10 @@ export function buildTrace(model) {
     // トレース要素に触れる辺と、トレースの種別を使った辺（トレース要素どうしでなくても型を検査するため）
     .filter((r) => nodes.has(r.from) || nodes.has(r.to) || Object.hasOwn(EDGE_RULES, r.kind));
   const byKind = (k) => [...nodes.values()].filter((n) => n.kind === k);
-  const sources = (kind, to) => edges.filter((e) => e.kind === kind && e.to === to).map((e) => nodes.get(e.from)).filter(Boolean);
-  const targets = (kind, from) => edges.filter((e) => e.kind === kind && e.from === from).map((e) => nodes.get(e.to)).filter(Boolean);
+  // 辿りは API の incoming / outgoing（'direct' = その要素自身に張られた関係だけ。子孫への関係は含めない）
+  const ofKind = (relations, kind, end) => [...relations].filter((r) => r.kind === kind).map((r) => nodes.get(r[end].id)).filter(Boolean);
+  const sources = (kind, to) => ofKind(model.element(to).incoming("direct"), kind, "source");
+  const targets = (kind, from) => ofKind(model.element(from).outgoing("direct"), kind, "target");
   const unique = (list) => [...new Map(list.map((n) => [n.id, n])).values()];
 
   const requirements = byKind("requirement")
@@ -76,7 +78,7 @@ export function buildTrace(model) {
       };
     });
 
-  const hasOut = (id, kind) => edges.some((e) => e.from === id && e.kind === kind);
+  const hasOut = (id, kind) => [...model.element(id).outgoing("direct")].some((r) => r.kind === kind);
   return {
     requirements,
     functions: byKind("function"),
