@@ -1,0 +1,1 @@
+{"mcpServers":{"likec4":{"args":["mcp","--stdio","architecture/likec4"],"command":"architecture/likec4/node_modules/.bin/likec4","env":{},"type":"stdio"}}}
