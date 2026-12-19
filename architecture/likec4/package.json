@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "likec4 start",
     "validate": "likec4 validate",
+    "check:trace": "node scripts/check-trace.mjs",
     "build": "likec4 build -o dist",
     "export:png": "likec4 export png -o dist/png"
   },

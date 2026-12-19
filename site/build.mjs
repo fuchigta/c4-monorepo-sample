@@ -11,6 +11,8 @@ import { homedir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Marked } from "marked";
+import { checkTrace, loadTrace } from "../architecture/likec4/scripts/trace.mjs";
+import { tracePageBody } from "./trace-page.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const siteDir = join(root, "site");
@@ -170,6 +172,7 @@ function layout(outPath, title, body, { head = "", wide = false } = {}) {
     ["index.html", "トップ"],
     ["architecture/likec4/index.html", "LikeC4"],
     ["architecture/structurizr/index.html", "Structurizr"],
+    ["architecture/trace/index.html", "要件トレース"],
     ["architecture/renders/index.html", "スナップショット比較"],
     ["docs/adr/index.html", "ADR"],
     ["docs/wiki/index.html", "wiki"],
@@ -244,6 +247,37 @@ function buildLikeC4() {
     }
   };
   scrub(join(dist, "architecture/likec4"));
+}
+
+// ---------------------------------------------------------------- 1b. 要件トレース
+
+/**
+ * trace.c4 のグラフから、トレーサビリティマトリクスとカバレッジのページを作る（表は手で書かない）。
+ * 辺の型・OpenAPI とのずれ・symbol の検査（architecture/likec4/scripts/trace.mjs）に落ちたらビルドを止める。
+ */
+function buildTrace() {
+  const trace = loadTrace(join(work, "trace-model.json"));
+  const checks = checkTrace(trace);
+  if (checks.problems.length) {
+    console.error(`要件トレースの検査で ${checks.problems.length} 件:\n  ${checks.problems.join("\n  ")}`);
+    process.exit(1);
+  }
+  const page = "architecture/trace/index.html";
+  const model = "architecture/likec4/trace.c4";
+  const project = JSON.parse(readFileSync(join(root, "architecture/likec4/likec4.config.json"), "utf8")).name;
+  // LikeC4 の SPA はハッシュ履歴のルート（#/project/<id>/view/<view>/）。ルートは id ではないので、ビューの実在はここで確かめる
+  const viewHref = (id) => {
+    if (!trace.views.includes(id)) throw new Error(`LikeC4 のビュー ${id} がモデルにない`);
+    return `${rel(page, "architecture/likec4/index.html")}#/project/${project}/view/${id}/`;
+  };
+  const ref = (node, label = node.title) => {
+    const link = node.links[0];
+    if (!link) return esc(label);
+    return `<a href="${esc(rewriteHref(link.url, model, page))}" title="${esc(node.id)}">${esc(label)}</a>`;
+  };
+  const body = tracePageBody(trace, checks, { ref, viewHref, esc, model: rel(page, pageFor(model)) });
+  out(page, layout(page, "要件トレース", body, { wide: true }));
+  console.log(`要件トレース: 要件 ${trace.requirements.length} 件・辺 ${trace.edges.length} 本から ${page} を生成`);
 }
 
 // ---------------------------------------------------------------- 2. Structurizr
@@ -450,6 +484,8 @@ C4 モデルは <strong>LikeC4</strong> と <strong>Structurizr DSL</strong> の
 <a class="card" href="architecture/structurizr/index.html"><h2>Structurizr の図</h2>
 <p>${views.length} ビュー（system context・container・deployment・dynamic）を Mermaid で描いたもの。
 <code>!adrs</code> の ${decisions.length} 件・<code>!docs</code> の ${sections.length} 節も読める。</p></a>
+<a class="card" href="architecture/trace/index.html"><h2>要件トレース</h2>
+<p>要件・機能・画面・API・テストの型付きグラフ（LikeC4 の <code>trace.c4</code>）から生成したトレーサビリティマトリクスとカバレッジ。</p></a>
 <a class="card" href="docs/adr/index.html"><h2>ADR</h2><p>設計判断 ${decisions.length} 件（<code>docs/adr</code>）。</p></a>
 <a class="card" href="docs/wiki/index.html"><h2>wiki</h2><p>要件・仕様（<code>docs/wiki</code>、llmwiki 形式）。索引から各ページへ。</p></a>
 <a class="card" href="architecture/renders/index.html"><h2>スナップショット比較</h2><p>同じビューを両ツールで描いた PNG を並べたもの。</p></a>
@@ -488,7 +524,8 @@ function checkSite() {
     if (target.startsWith("..")) return broken.push(`${what} → ${href}（サイトの外）`);
     if (existsSync(join(dist, target)) && statSync(join(dist, target)).isDirectory()) target = posix.join(target, "index.html");
     if (!existsSync(join(dist, target))) return broken.push(`${what} → ${href}（ファイルがない）`);
-    if (fragment && target.endsWith(".html") && !idsOf(target).has(fragment)) broken.push(`${what} → ${href}（見出しがない）`);
+    // #/project/... は LikeC4 の SPA のルートで、見出しの id ではない（ビューの実在は buildTrace で確かめている）
+    if (fragment && !fragment.startsWith("/") && target.endsWith(".html") && !idsOf(target).has(fragment)) broken.push(`${what} → ${href}（見出しがない）`);
   };
   for (const page of written) {
     const html = readFileSync(join(dist, page), "utf8").replace(/<pre class="(?:mermaid|code)">[\s\S]*?<\/pre>/g, "");
@@ -523,6 +560,7 @@ rmSync(work, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 buildLikeC4();
+buildTrace();
 const sz = buildStructurizr();
 buildDocs();
 buildCodePages();
