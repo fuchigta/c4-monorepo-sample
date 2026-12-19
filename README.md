@@ -85,7 +85,7 @@ pnpm site:serve                  # http://localhost:4175/c4-sample/ で確認（
 | `architecture/likec4/` | LikeC4 の静的サイト（操作できる図） | `likec4 build --base ./ --use-hash-history`。モデルの写しの `link` を `.html` に書き換えてからビルドする |
 | `architecture/structurizr/index.html` | Structurizr の 4 ビュー（Mermaid）と要素のリンク一覧 | `pnpm c4:structurizr:check` の書き出し（`build/*.mmd`・`workspace.json`） |
 | `architecture/structurizr/decisions*`・`documentation*` | `!adrs` の ADR 4 件・`!docs` の 9 節（Structurizr が取り込んだ内容） | `workspace.json` の documentation |
-| `architecture/trace/index.html` | 要件トレース（トレーサビリティマトリクス・要件 × テスト・カバレッジ） | `architecture/likec4/trace.c4` を `likec4 export json` でパースして生成（[試行の記録](docs/wiki/requirements-trace.md)）。検査に落ちたらビルドが失敗する |
+| `architecture/trace/index.html` | 要件トレース（トレーサビリティマトリクス・要件 × テスト・カバレッジ） | `architecture/likec4/trace.c4` を LikeC4 の API（`LikeC4.fromWorkspace`）で読んで生成（[試行の記録](docs/wiki/requirements-trace.md)）。検査に落ちたらビルドが失敗する |
 | `architecture/renders/` | 両ツールの PNG スナップショットの比較 | `architecture/renders/` の写し |
 | `docs/adr/`・`docs/wiki/` | ADR と wiki の HTML（見出しアンカーつき） | Markdown を marked で変換 |
 | `apps/…`・`services/…`・`infra/…` の `*.html` | 図やドキュメントからリンクされたコードの写し | リンク先から自動で集める |

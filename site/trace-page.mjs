@@ -85,7 +85,7 @@ export function tracePageBody(trace, checks, { ref, viewHref, esc, model }) {
   const views = VIEWS.map(([id, label]) => `<a href="${esc(viewHref(id))}">${esc(label)}</a>`).join("・");
   return `<h1>要件トレース</h1>
 <p>要件・機能・画面・API 操作・テストを型付きの辺（satisfy・verify・refine・allocate）で結んだグラフ
-（<a href="${esc(model)}"><code>architecture/likec4/trace.c4</code></a>）を <code>likec4 export json</code> でパースし、表を生成したもの。
+（<a href="${esc(model)}"><code>architecture/likec4/trace.c4</code></a>）を LikeC4 の API（<code>LikeC4.fromWorkspace</code>）で読み、表を生成したもの。
 手で書いた表はない。図は LikeC4 のビュー: ${views}。</p>
 ${counts(trace, checks)}
 <section id="matrix">

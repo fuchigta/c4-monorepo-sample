@@ -18,7 +18,7 @@ updated: 2026-12-19
 | [通知仕様](notification-spec.md) | 仕様 | 承認依頼の通知（notifier） | 通知サービス |
 | [配置](deployment.md) | 仕様 | 本番配置（Cloudflare Pages + OCI VM）と OpenTofu の対応 | デプロイメント図 |
 | [C4 ツールの比較](c4-tool-comparison.md) | 評価 | Structurizr DSL と LikeC4 を同じモデルで比べた所見と見立て | （モデル全体） |
-| [要件トレースの試行](requirements-trace.md) | 評価 | LikeC4 の種別拡張で要件・機能・画面・API・テストを型付きの辺で結び、マトリクスを生成した試行（LikeC4 のみ） | Web フロントエンド、API（`trace.c4`） |
+| [要件トレースの試行](requirements-trace.md) | 評価 | LikeC4 の種別拡張で要件・機能・画面・API・テストを型付きの辺で結び、マトリクスを生成した試行（LikeC4 のみ）。ビューの層分け（rank）と公式 API での読み取りの結果も | Web フロントエンド、API（`trace.c4`） |
 
 ## 設計判断（ADR）
 
