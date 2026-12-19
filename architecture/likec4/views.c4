@@ -1,10 +1,12 @@
 // Structurizr 版のビュー（SystemContext / Containers / Deployment / SubmitAndNotify）に対応させている。
 // ドキュメント要素（kind docset / adr / spec）は C4 のビューから除き、decisions ビューでだけ見せる。
+// 要件トレースの要素（spec.c4 で #trace タグを付けた種別）も C4 のビューから除き、trace* のビューでだけ見せる。
 views {
   view index {
     title '全体（ドキュメント要素を除く）'
     include *
     exclude * where kind is docset
+    exclude * where tag is #trace
   }
 
   view systemContext {
@@ -18,6 +20,7 @@ views {
     description '出張申請システムのコンテナ'
     include *
     exclude * where kind is docset, * where kind is adr, * where kind is spec
+    exclude * where tag is #trace
   }
 
   deployment view deployment {
@@ -39,5 +42,24 @@ views {
     title '設計判断と仕様の対応（ドキュメントを要素として置く版）'
     include travel.*, docs.*
     include docs.* -> travel.*, docs.* -> travel
+  }
+
+  // ---- 要件トレース（trace.c4）。マトリクスとカバレッジの表は site/ が生成する（図は関係の形を見るためのもの）
+  view traceability {
+    title '要件トレース（全体）'
+    description '要件 ← satisfy ← 機能 ← allocate ← 画面・API 操作、要件 ← verify ← テスト、要件間の refine'
+    include reqs.*, funcs.*, tests.*, travel.web.*, travel.api.*
+  }
+
+  view traceRealization {
+    title '要件トレース（実現: satisfy・allocate・refine）'
+    description '要件をどの機能が満たし、その機能をどの画面・API 操作が受け持つか'
+    include reqs.*, funcs.*, travel.web.*, travel.api.*
+  }
+
+  view traceVerification {
+    title '要件トレース（検証: verify）'
+    description '要件をどのテストが検証するか。verify の辺が来ていない要件は未検証'
+    include reqs.*, tests.*
   }
 }

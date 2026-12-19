@@ -60,6 +60,100 @@ specification {
     line dotted
   }
 
+  // ---- 軽量 MBSE（要件トレース）の試み（trace.c4）。SysML の satisfy / verify / refine に相当する辺を
+  // 型付きの関係として張り、トレーサビリティマトリクスは site/ がこのグラフから生成する。
+  // trace タグを種別に付けておき、C4 の構造ビューからは `exclude * where tag is #trace` 1 行で外す。
+  tag trace
+
+  element traceset {
+    #trace
+    notation "トレース要素の束（要件・機能・テスト）"
+    style {
+      color muted
+      border dashed
+    }
+  }
+  element requirement {
+    #trace
+    notation "要件"
+    style {
+      shape document
+      color red
+    }
+  }
+  element function {
+    #trace
+    notation "機能（振る舞いのまとまり）"
+    style {
+      shape rectangle
+      color indigo
+    }
+  }
+  element screen {
+    #trace
+    notation "画面（apps/web の部品）"
+    style {
+      shape browser
+      color sky
+    }
+  }
+  element operation {
+    #trace
+    notation "API 操作（openapi.json の operation）"
+    style {
+      shape component
+      color sky
+    }
+  }
+  // バッチはこのサンプルに実在しない。語彙として種別だけ用意し、要素は置かない（マトリクスでは「該当なし」）。
+  element batch {
+    #trace
+    notation "バッチ"
+    style {
+      shape queue
+      color sky
+    }
+  }
+  element test {
+    #trace
+    notation "テスト（テストメソッド・Souther の example）"
+    style {
+      shape document
+      color green
+    }
+  }
+
+  // 辺の向きは SysML に合わせ「実現・検証する側 → 要件」。LikeC4 は関係種別に始点・終点の種別の制約を
+  // 書けないので、許す組み合わせ（下のコメント）は scripts/trace.mjs の検査で強制する。
+  relationship satisfy {
+    // function → requirement
+    notation "satisfy（機能が要件を満たす）"
+    color red
+    line solid
+    head normal
+  }
+  relationship verify {
+    // test → requirement
+    notation "verify（テストが要件を検証する）"
+    color green
+    line dashed
+    head odiamond
+  }
+  relationship refine {
+    // requirement → requirement（下位の要件が上位の要件を詳細化する）
+    notation "refine（要件の詳細化）"
+    color amber
+    line dotted
+    head onormal
+  }
+  relationship allocate {
+    // screen / operation / batch → function
+    notation "allocate（画面・API・バッチへの機能の割り当て）"
+    color sky
+    line dotted
+    head vee
+  }
+
   deploymentNode environment {
     notation "環境"
     style {
