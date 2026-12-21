@@ -21,6 +21,8 @@ pnpm run render                         # build/index.html（Mermaid）をバン
 1. 公式パーサで `workspace.dsl` をパースする（構文・識別子・関係の検証、`!adrs`／`!docs` の取り込み）
 2. 要素・関係の `url` と `properties` のうち、`REPO_URL` で始まるものをローカルのファイルに読み替えて実在を確かめる
 3. `build/` に `workspace.json`、ビューごとの Mermaid（`.mmd`）と C4-PlantUML（`.puml`）、`index.html` を書き出す
+4. `build/identifiers.json` に DSL の識別子で要素と関係を書き出す。ルートの `pnpm check:c4-sync`
+   （`scripts/check-c4-sync.mjs`）がこれを LikeC4 版と突き合わせる
 
 スクリーンショット（Chromium で `index.html` を撮ったもの）は `../renders/structurizr/` にある。
 

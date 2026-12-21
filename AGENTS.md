@@ -25,7 +25,7 @@
 | Web | `apps/web/README.md` | `pnpm web:gen-api && pnpm web:build` |
 | 通知 | `services/notifier/README.md` | `go build ./... && go vet ./... && go test ./...` |
 | 静的サイト | `README.md`（静的サイトの節） | `. apps/api/scripts/env.sh && pnpm site:build`（出力 `site/dist`、サイト内リンク検査つき） |
-| インフラ | `infra/oci/README.md` | `tofu init -backend=false && tofu validate`（**apply しない**） |
+| インフラ | `infra/oci/README.md` | `tofu init -backend=false && tofu validate`（**apply しない**。Claude Code では `.claude/settings.json` の deny が `tofu apply`・`destroy` を拒否する） |
 
 ## 変更するときの決まり（CI で見るものは括弧書き。ほかは文書だけの約束）
 
@@ -33,15 +33,20 @@
 - API のワイヤ形式を変えたら `mvn test -Dopenapi.update=true` → `pnpm web:gen-api` → `pnpm web:build`
   （CI は schema.d.ts を作り直して差分がないことを見る）。REST の英日対応は `EnglishWire.java` にだけ置く。
 - C4 要素を足し引きしたら両方のモデル（LikeC4 と Structurizr）を直し、`pnpm c4:likec4:validate`・
-  `pnpm c4:structurizr:check`・`pnpm check:links` を通す（CI は各モデルの妥当性を見るが、2 モデルの一致は見ない）。
-  例外: 要件トレース（`architecture/likec4/trace.c4`、`#trace` タグの種別）は LikeC4 だけの試行で、Structurizr には足さない
+  `pnpm c4:structurizr:check`・`pnpm check:c4-sync`・`pnpm check:links` を通す（CI は各モデルの妥当性と、
+  2 モデルの要素の識別子・関係の始点と終点の一致を見る。ラベル・説明・リンクの一致は見ない。`check:c4-sync` は
+  `c4:structurizr:check` が書き出す `build/identifiers.json` を読むので、その後に実行する）。
+  例外: 要件トレース（`architecture/likec4/trace.c4`、`#trace` タグの種別）と `docs.c4` のドキュメント要素は
+  LikeC4 だけに置き、Structurizr には足さない（一致検査もこれらを除く）
   （理由は `docs/wiki/requirements-trace.md`）。API の operation を足し引きしたら `trace.c4` の operation も直し、`pnpm c4:likec4:trace` を通す。
   要件の影響範囲は LikeC4 MCP（`.mcp.json` の `likec4`）で引ける。要件 ID（REQ-07 等）は metadata の
   `reqId` にあるため `search-element` では引けず、`query-by-metadata`（key=`reqId`）で要素を特定してから
   `query-incomers-graph` 等で辿る。
-- wiki のページを足したら `docs/wiki/index.md` の表と `docs/wiki/log.md` を更新する（llmwiki の約束）。
-- ADR は adr-tools 形式（`NNNN-slug.md`、1 行目 `# N. タイトル`、`Date: YYYY-MM-DD`、見出し `## Status`・`## Context`
-  とステータス値は英語）。Structurizr の `!adrs` がこの形式で読む。
+- wiki のページを足したら `docs/wiki/index.md` の表と `docs/wiki/log.md` を更新する（llmwiki の約束。CI は
+  `pnpm check:docs` で表の掲載漏れと ADR の索引漏れを見る。log.md の追記は見ない）。
+- ADR は adr-tools 形式（`NNNN-slug.md`、1 行目 `# N. タイトル`、`Date: YYYY-MM-DD`、見出し `## Status`・`## Context`・
+  `## Decision`・`## Consequences` とステータス値は英語）。Structurizr の `!adrs` がこの形式で読むが、崩れても
+  ファイル名の番号以外は黙って読み替えるため、CI の `pnpm check:docs` で見る。
 - コミットは Conventional Commits＋日本語の要約が慣習（検査はない）。
 
 ## 品質ゲート（値と根拠は各設定ファイルが正）

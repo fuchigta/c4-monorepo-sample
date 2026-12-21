@@ -7,7 +7,8 @@ C4 デプロイメント図の「Oracle Cloud Infrastructure」ノードに対�
 | `modules/network` | VCN（VCN・IGW・ルート表・セキュリティリスト・パブリックサブネット） |
 | `modules/compute` | VM（api・notifier・PostgreSQL が同居） |
 
-**apply しないこと**（サンプル）。検証は次の範囲まで:
+**apply しないこと**（サンプル）。Claude Code ではリポジトリの `.claude/settings.json` の deny が
+`tofu apply`・`tofu destroy`（`-chdir` などを前に置く形を含む）を拒否する。検証は次の範囲まで:
 
 ```sh
 export TF_PLUGIN_CACHE_DIR=~/workspace/work/.tofu-plugin-cache   # /tmp は小さいので使わない
