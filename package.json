@@ -6,6 +6,7 @@
   "scripts": {
     "check:links": "node scripts/check-links.mjs",
     "check:c4-sync": "node scripts/check-c4-sync.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "c4:likec4:dev": "pnpm --filter likec4-model dev",
     "c4:likec4:validate": "pnpm --filter likec4-model validate",
     "c4:likec4:trace": "pnpm --filter likec4-model check:trace",
