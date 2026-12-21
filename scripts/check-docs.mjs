@@ -4,6 +4,9 @@
 //     見出しやステータスが崩れても黙って読み替える（## Status がないと Proposed 扱い）ので、ここで見る:
 //     ファイル名 NNNN-slug.md・1 行目 `# N. タイトル`（N はファイル名の番号）・`Date: YYYY-MM-DD`・
 //     見出し ## Status / ## Context / ## Decision / ## Consequences がこの順にあること・ステータス値（英語）
+//  2. wiki の索引（docs/wiki/index.md）の掲載漏れ: docs/wiki のページ（index.md・log.md を除く）が表の行から、
+//     ADR が索引のどこかからリンクされていること。リンク先の実在は check-links.mjs が見る。
+//     log.md への追記は内容の検査になるので見ない（AGENTS.md の文書だけの約束）
 // 使い方: node scripts/check-docs.mjs   （リポジトリのルートで）
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -46,9 +49,23 @@ for (const name of adrs) {
   }
 }
 
-console.log(`docs の形式検査: ADR ${adrs.length} 件`);
+// 2. wiki の索引
+const wikiDir = join(root, "docs/wiki");
+const index = readFileSync(join(wikiDir, "index.md"), "utf8").replace(/```[\s\S]*?```/g, "");
+const linksIn = (text) => new Set([...text.matchAll(/\]\(([^)#\s]+)(#[^)\s]*)?\)/g)].map((m) => decodeURIComponent(m[1])));
+const tableLinks = linksIn(index.split("\n").filter((l) => l.startsWith("|")).join("\n"));
+const pages = readdirSync(wikiDir).filter((n) => n.endsWith(".md") && n !== "index.md" && n !== "log.md");
+for (const name of pages) {
+  if (!tableLinks.has(name)) problems.push(`docs/wiki/${name}: docs/wiki/index.md の表に載っていない`);
+}
+const indexLinks = linksIn(index);
+for (const name of adrs) {
+  if (!indexLinks.has(`../adr/${name}`)) problems.push(`docs/adr/${name}: docs/wiki/index.md の設計判断（ADR）に載っていない`);
+}
+
+console.log(`docs の形式検査: ADR ${adrs.length} 件・wiki ${pages.length} ページ（index.md・log.md を除く）`);
 if (problems.length > 0) {
   console.error(`docs の形式の問題 ${problems.length} 件:\n  ` + problems.join("\n  "));
   process.exit(1);
 }
-console.log("OK: ADR は adr-tools 形式");
+console.log("OK: ADR は adr-tools 形式、wiki のページと ADR はすべて索引に載っている");

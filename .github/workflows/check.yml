@@ -27,7 +27,7 @@ jobs:
       # 2 モデルの要素の識別子と関係の一致（上の structurizr:check が書き出す identifiers.json を読む）
       - run: pnpm check:c4-sync
       - run: pnpm check:links
-      # ADR の adr-tools 形式（!adrs はファイル名の番号しか検出しない）
+      # ADR の adr-tools 形式（!adrs はファイル名の番号しか検出しない）と wiki 索引の掲載漏れ
       - run: pnpm check:docs
 
   web:
