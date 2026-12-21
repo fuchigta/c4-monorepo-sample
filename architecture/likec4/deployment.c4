@@ -13,7 +13,11 @@ deployment {
       link ../../docs/wiki/deployment.md '配置'
       node pages 'Cloudflare Pages' {
         technology '静的ホスティング'
-        description 'apps/web/dist を配信する（OpenTofu の対象外）。'
+        description 'OpenTofu の対象外。'
+        infra assets 'SPA の静的アセット' {
+          technology 'Cloudflare Pages'
+          description 'apps/web/dist を配信する。'
+        }
       }
     }
 
@@ -53,7 +57,7 @@ deployment {
       }
     }
 
-    cloudflare.pages -> device.browser 'SPA を配信する' {
+    cloudflare.pages.assets -> device.browser.webInstance 'SPA を配信する' {
       technology 'HTTPS'
     }
     oci.vcn.securityList -> oci.vcn.subnet.vm.jvm.apiInstance '443 を通す' {

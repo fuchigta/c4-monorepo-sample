@@ -26,6 +26,8 @@ infra/
   oci/           OpenTofu（OCI の VCN・セキュリティリスト・VM）。apply しない
 scripts/
   check-links.mjs  LikeC4 のリンクと Markdown の相対リンク・見出しアンカーの検査
+  check-c4-sync.mjs  LikeC4 と Structurizr の要素の識別子・関係の一致検査
+  check-docs.mjs   ADR の adr-tools 形式と wiki 索引（docs/wiki/index.md）の掲載漏れの検査
 site/
   build.mjs      図（LikeC4・Structurizr）と ADR・wiki・リンク先のコードを 1 つの静的サイトにする（出力は site/dist、git 管理外）
   serve.mjs      site/dist をサブパスで配信して確かめる静的サーバ
@@ -56,7 +58,9 @@ pnpm c4:likec4:validate && pnpm c4:likec4:build   # 検証と静的サイト（a
 pnpm c4:likec4:trace                           # 要件トレースの検査（辺の型・openapi.json とのずれ）
 pnpm c4:structurizr:check                      # Structurizr: パース・リンク検査・Mermaid/PlantUML 書き出し
 pnpm c4:structurizr:render                     # Structurizr の Mermaid 版を http://localhost:4174 で表示
+pnpm check:c4-sync                             # 2 モデルの一致検査（c4:structurizr:check の後に）
 pnpm check:links                               # LikeC4 のリンクと Markdown のリンク切れ検査
+pnpm check:docs                                # ADR の形式と wiki 索引の掲載漏れ
 
 # アプリ（別々のターミナルで）
 (cd services/notifier && go run . -addr :18081)
