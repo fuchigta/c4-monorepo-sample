@@ -24,6 +24,8 @@ jobs:
       # 要件トレース（trace.c4）: 辺の型・operation ↔ apps/api/openapi.json のずれ・screen/test の symbol
       - run: pnpm c4:likec4:trace
       - run: pnpm c4:structurizr:check
+      # 2 モデルの要素の識別子と関係の一致（上の structurizr:check が書き出す identifiers.json を読む）
+      - run: pnpm check:c4-sync
       - run: pnpm check:links
 
   web:

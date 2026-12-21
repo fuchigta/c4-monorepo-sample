@@ -10,8 +10,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 import com.structurizr.Workspace;
+import com.structurizr.dsl.IdentifiersRegister;
 import com.structurizr.dsl.StructurizrDslParser;
 import com.structurizr.export.Diagram;
 import com.structurizr.export.mermaid.MermaidDiagramExporter;
@@ -28,6 +30,8 @@ import com.structurizr.view.View;
  *   <li>リンク検査: 要素・関係の url と properties のうち、リポジトリの URL（REPO_URL）で始まるものを
  *       ローカルのファイルに読み替えて実在を確かめる</li>
  *   <li>書き出し: workspace.json、ビューごとの Mermaid（.mmd）と C4-PlantUML（.puml）、Mermaid で描く index.html</li>
+ *   <li>識別子の書き出し: DSL の識別子で表した要素と関係（identifiers.json）。LikeC4 版との突き合わせ
+ *       （scripts/check-c4-sync.mjs）が読む</li>
  * </ol>
  * 使い方: {@code mvn -q exec:java -Dexec.args="<workspace.dsl> <repo root> <出力先>"}
  */
@@ -41,6 +45,8 @@ public final class Check {
         Path repoRoot = Path.of(args.length > 1 ? args[1] : "../../..").toAbsolutePath().normalize();
         Path out = Path.of(args.length > 2 ? args[2] : "../build").toAbsolutePath().normalize();
 
+        // パースに失敗したとき、前回の identifiers.json で突き合わせてしまわないように先に消す
+        Files.deleteIfExists(out.resolve("identifiers.json"));
         StructurizrDslParser parser = new StructurizrDslParser();
         parser.parse(dsl); // 失敗すれば StructurizrDslParserException（行番号つき）で終わる
         Workspace workspace = parser.getWorkspace();
@@ -48,6 +54,7 @@ public final class Check {
         summarize(workspace);
         List<String> broken = checkLinks(workspace, repoRoot);
         export(workspace, out);
+        writeIdentifiers(parser.getIdentifiersRegister(), workspace, out);
 
         if (!broken.isEmpty()) {
             System.err.println("リンク切れ " + broken.size() + " 件:");
@@ -136,6 +143,30 @@ public final class Check {
                 </script>
                 </body></html>
                 """.formatted(escape(w.getName()), escape(w.getName()), sections));
+    }
+
+    /**
+     * DSL の識別子（hierarchical）で要素と関係を書き出す。関係は DSL に書いたものだけで、Structurizr が足す
+     * 暗黙の関係やデプロイメントへの複製（linkedRelationshipId を持つもの）は含めない。
+     */
+    private static void writeIdentifiers(IdentifiersRegister ids, Workspace w, Path out) throws IOException {
+        List<String> elements = new ArrayList<>();
+        for (String id : new TreeSet<>(ids.getElementIdentifiers())) {
+            elements.add(quote(id));
+        }
+        List<String> relationships = new ArrayList<>();
+        for (Relationship r : w.getModel().getRelationships()) {
+            if (r.getLinkedRelationshipId() == null) {
+                relationships.add(quote(ids.findIdentifier(r.getSource()) + " -> " + ids.findIdentifier(r.getDestination())));
+            }
+        }
+        relationships.sort(null);
+        write(out.resolve("identifiers.json"), "{\"elements\": [" + String.join(", ", elements)
+                + "],\n \"relationships\": [" + String.join(", ", relationships) + "]}\n");
+    }
+
+    private static String quote(String s) {
+        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 
     private static void write(Path path, String content) throws IOException {
